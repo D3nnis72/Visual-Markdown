@@ -15,9 +15,9 @@ export function tableAbove(lines, start) {
   return { header, rows };
 }
 
-/** Reads 1.234,5 and 1,234.5 as well as 12 %, € 1.200 and plain numbers. Empty or a dash is null. */
+/** Reads 1.234,5 and 1,234.5 as well as 12 %, € 1.200, USD 22.5 m, 3,5 Mio. € and plain numbers. A scale word (k, m, bn, Tsd., Mio., Mrd.) stays a label: the value is the number as written. Empty or a dash is null. */
 export function parseNumber(raw, lang) {
-  let text = String(raw ?? '').replace(/[\s %€$]|EUR|USD/gi, '');
+  let text = String(raw ?? '').replace(/[\s %€$]|EUR|USD/gi, '').replace(/(?<=\d)(k|m|mn|bn|tsd\.?|mio\.?|mrd\.?)$/i, '');
   if (!text || /^[-–—]$/.test(text)) return null;
   const german = /^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/;
   const english = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;

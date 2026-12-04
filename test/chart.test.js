@@ -14,6 +14,11 @@ test('reads German, English and decorated numbers', () => {
   assert.equal(parseNumber('12,5 %', 'de'), 12.5);
   assert.equal(parseNumber('€ 1.200', 'de'), 1200);
   assert.equal(parseNumber('1,234.5', 'en'), 1234.5);
+  assert.equal(parseNumber('USD 1,946 m', 'en'), 1946);
+  assert.equal(parseNumber('USD 0.4 m', 'en'), 0.4);
+  assert.equal(parseNumber('3,5 Mio. €', 'de'), 3.5);
+  assert.equal(parseNumber('2.23 bn', 'en'), 2.23);
+  assert.ok(Number.isNaN(parseNumber('12 mm', 'en')));
   assert.equal(parseNumber('1.5', 'en'), 1.5);
   assert.equal(parseNumber('–', 'de'), null);
   assert.ok(Number.isNaN(parseNumber('viel', 'de')));

@@ -745,7 +745,7 @@ var __visualMarkdown = (() => {
     return { header, rows };
   }
   function parseNumber(raw, lang) {
-    let text2 = String(raw ?? "").replace(/[\s %€$]|EUR|USD/gi, "");
+    let text2 = String(raw ?? "").replace(/[\s %€$]|EUR|USD/gi, "").replace(/(?<=\d)(k|m|mn|bn|tsd\.?|mio\.?|mrd\.?)$/i, "");
     if (!text2 || /^[-–—]$/.test(text2)) return null;
     const german = /^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/;
     const english = /^[+-]?\d{1,3}(,\d{3})+(\.\d+)?$/;
