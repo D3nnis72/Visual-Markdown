@@ -48,12 +48,15 @@ Die Preview überschreibt standardmäßig `margin` mit `0`. Eine gezielte Regel 
 
 ## Canvas-Viewer
 
-Der Canvas öffnet in einem eigenen VS-Code-Tab als kompakte Arbeitsliste. Du kannst nach Status filtern und die Liste nach Status oder Thema gruppieren. Ein Punkt öffnet eine eigene Seite mit den Visual-Markdown-Bausteinen und seinen Eigenschaften. Der Rückweg zur Übersicht erhält Filter und Gruppierung. Änderungen an gespeicherten Punktdateien erscheinen direkt auf der geöffneten Seite. Über „Quelle öffnen“ erreichst du das Markdown.
+Der Canvas öffnet in einem eigenen VS-Code-Tab als kompakte Arbeitsliste im Stil von Linear. Oben filterst du nach Status. Unter „Anzeige“ stellst du Gruppierung (Status, Thema oder keine), Sortierung, das Ausblenden erledigter Punkte, kompakte Zeilen und die sichtbaren Eigenschaften der Zeilen ein. Gruppen lassen sich einklappen. Ein Punkt öffnet als eigene Seite: Titel, darunter Status, Thema und Datum als Chips, dann der Inhalt mit allen Visual-Markdown-Bausteinen. Mit `J` und `K` wechselst du den Punkt, mit `Enter` öffnest du ihn, mit `Esc` geht es zurück zur Liste. Filter, Anzeige, eingeklappte Gruppen und die Position in der Liste bleiben erhalten. Änderungen an gespeicherten Punktdateien erscheinen direkt auf der geöffneten Seite.
+
+Die Oberfläche ist eine React-App aus [shadcn/ui](https://ui.shadcn.com)-Bausteinen (Radix für Popover, Auswahl, Schalter und Tooltips), Tailwind für das Styling und Motion für die Übergänge. Die Quellen liegen unter `src/viewer/app/`. `npm run build` bündelt sie mit esbuild zu `viewer/dist/app.js` und `viewer/dist/app.css`. Die Seite bettet beides zusammen mit den Canvas-Daten als JSON ein, deshalb funktionieren VS-Code-Tab und HTML-Export ohne Netzwerk. Der Inhalt eines Punkts kommt weiter aus dem Visual-Markdown-Renderer und dem Theme aus `style.less`. Bei aktivierter Einstellung für reduzierte Bewegung entfallen die Animationen.
 
 Für einen lokalen Test im Repo brauchst du Node.js ab 22.12 und VS Code ab 1.110.
 
 ```bash
 npm ci
+npm run build
 code --extensionDevelopmentPath="$PWD" examples/viewer
 ```
 
@@ -69,7 +72,7 @@ Passe beim Statuswechsel auch die Beschreibung an. Offen steht die Frage im Vord
 npm run viewer -- examples/viewer/paketpruefung.canvas.md /tmp/paketpruefung.html
 ```
 
-Für Mermaid und `flow` rendert der Export mit lokal installiertem Chrome oder Chromium. Ein abweichender Pfad lässt sich über `CHROME_PATH` setzen. Die fertige HTML-Datei öffnet offline im Browser. Mit der Druckfunktion des Browsers lässt sich bei Bedarf die vollständige Leseansicht als PDF sichern.
+Für Mermaid und `flow` rendert der Export mit lokal installiertem Chrome oder Chromium. Ein abweichender Pfad lässt sich über `CHROME_PATH` setzen. Die fertige HTML-Datei öffnet offline im Browser. Ohne JavaScript zeigt sie die vollständige Leseansicht. Die Druckfunktion des Browsers sichert ebenfalls diese Leseansicht als PDF.
 
 ## Bausteine
 

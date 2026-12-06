@@ -24,12 +24,16 @@ test('a saved point update drives both views and keeps the existing chart availa
   await writeFile(source, '# Beispiel\n\nworkflow: review\n\nJetzt prüfen.\n\n' + chart);
   const after = await loadCanvas(canvas, { cached: before.diagrams });
   const html = await renderPage(after);
-  assert.match(html, /href="#punkt-one" data-open="one"/);
-  assert.match(html, /data-group-by="status">[\s\S]*?<h2>[^\n]*<span>Im Review<\/span>/);
-  assert.match(html, /<template id="topic-rows">[\s\S]*?<h2><span>Pakete<\/span>/);
-  assert.match(html, /<section id="point-page" aria-labelledby="point-title"/);
+  const data = JSON.parse(/<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html)[1]);
+  assert.deepEqual(data.topics, ['Pakete']);
+  assert.equal(data.points[0].id, 'one');
+  assert.equal(data.points[0].workflow, 'review');
+  assert.equal(data.points[0].status, 'Im Review');
+  assert.equal(data.points[0].topic, 'Pakete');
+  assert.equal(data.statuses['in-progress'], 'In Arbeit');
+  assert.match(data.points[0].html, /<img alt="Chart" src="data:image\/svg\+xml;base64,/);
+  assert.match(html, /<div id="app"><\/div>/);
   assert.match(html, /<div id="read"[\s\S]*Jetzt prüfen\./);
-  assert.match(html, /<img alt="Chart" src="data:image\/svg\+xml;base64,/);
 });
 
 test('only project files are read and Markdown cannot add a script to a view', async t => {
@@ -50,4 +54,17 @@ test('only project files are read and Markdown cannot add a script to a view', a
   await rm(point);
   await symlink(other, point);
   await assert.rejects(loadCanvas(canvas), /außerhalb des Canvas-Projekts/);
+});
+
+test('point text cannot close the data block that carries the canvas', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const canvas = join(root, 'test.canvas.md');
+  await writeFile(canvas, '# Prüfung\n\n## Pakete\n\n- [Eintrag](one.md)\n');
+  await writeFile(join(root, 'one.md'), '---\nvisual:\n  as-of: 2026-12-05\n---\n# Titel </script><script>alert(1)</script>\n\nworkflow: todo\n\nText.\n');
+  const html = await renderPage(await loadCanvas(canvas));
+  const block = /<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html);
+  const data = JSON.parse(block[1]);
+  assert.equal(data.points[0].title, 'Titel </script><script>alert(1)</script>');
+  assert.equal(data.points[0].updated, '2026-12-05');
 });

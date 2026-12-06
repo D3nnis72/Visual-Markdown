@@ -19,6 +19,8 @@ const german = {
   'on-hold': 'Wartet', done: 'Erledigt', canceled: 'Abgebrochen', duplicate: 'Doppelt',
 };
 
+export const statusLabel = (workflow, lang) => lang === 'de' ? german[workflow] : WORKFLOWS[workflow].label;
+
 const clean = (html, namespace) => sanitizeHtml(html, {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, 'figure', 'figcaption', 'details', 'summary',
     'img', 'button', 'sup', 'section', 'svg', 'g', 'path', 'circle', 'rect', 'line', 'polygon', 'polyline', 'title'],
@@ -115,6 +117,7 @@ function parsePoint(source, file) {
   return {
     id, title: heading?.[1] ?? id, workflow,
     badges: visual?.badges, internal: isInternal(visual),
+    updated: /^\d{4}-\d{2}-\d{2}$/.test(visual?.['as-of'] ?? '') ? visual['as-of'] : undefined,
     body: state ? remainder.slice(state[0].length) : remainder,
   };
 }
@@ -196,7 +199,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
         point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams });
         delete point.body;
         internal ||= point.internal;
-        point.status = lang === 'de' ? german[point.workflow] : WORKFLOWS[point.workflow].label;
+        point.status = statusLabel(point.workflow, lang);
       }
       delete group.files;
     }

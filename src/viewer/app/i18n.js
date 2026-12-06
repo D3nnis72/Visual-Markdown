@@ -1,0 +1,29 @@
+export const copy = {
+  de: {
+    all: 'Alle', reading: 'Leseansicht', workspace: 'Arbeitsansicht', source: 'Quelle öffnen', export: 'HTML exportieren',
+    previous: 'Vorheriger Punkt', next: 'Nächster Punkt', back: 'Zur Übersicht',
+    display: 'Anzeige', grouping: 'Gruppierung', ordering: 'Sortierung', status: 'Status', topic: 'Thema', none: 'Keine',
+    manual: 'Canvas-Reihenfolge', title: 'Titel', updated: 'Aktualisiert',
+    showDone: 'Erledigte zeigen', compact: 'Kompakte Zeilen', properties: 'Eigenschaften', id: 'Kennung',
+    reset: 'Zurücksetzen', empty: 'In dieser Auswahl gibt es keine Punkte.', allPoints: 'Alle Punkte',
+    unavailable: 'Der Punkt ist nicht mehr in der Liste.', internal: 'Intern', contents: 'Inhalt',
+    collapse: 'Gruppe einklappen', expand: 'Gruppe ausklappen', navigate: 'navigieren', open: 'öffnen',
+  },
+  en: {
+    all: 'All', reading: 'Reading view', workspace: 'Work view', source: 'Open source', export: 'Export HTML',
+    previous: 'Previous item', next: 'Next item', back: 'Back to overview',
+    display: 'Display', grouping: 'Grouping', ordering: 'Ordering', status: 'Status', topic: 'Topic', none: 'None',
+    manual: 'Canvas order', title: 'Title', updated: 'Updated',
+    showDone: 'Show done items', compact: 'Compact rows', properties: 'Properties', id: 'ID',
+    reset: 'Reset', empty: 'No points match this view.', allPoints: 'All points',
+    unavailable: 'This point is no longer in the list.', internal: 'Internal', contents: 'Contents',
+    collapse: 'Collapse group', expand: 'Expand group', navigate: 'navigate', open: 'open',
+  },
+};
+
+export function formatDate(value, lang) {
+  if (!value) return '';
+  const date = new Date(value + 'T00:00:00');
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(lang === 'en' ? 'en-US' : 'de-DE', { day: 'numeric', month: 'short' });
+}

@@ -1,0 +1,116 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@source "./";
+
+/* Linear-like surface tokens. VS Code sets vscode-dark on the body; the export follows the system theme. */
+:root {
+  --background: #fcfcfd;
+  --panel: #ffffff;
+  --group: #f4f4f6;
+  --hover: #f1f1f4;
+  --active: #ebebef;
+  --border: #e8e8ec;
+  --border-strong: #d9dadf;
+  --foreground: #1c1d21;
+  --muted-foreground: #6b6f78;
+  --subtle-foreground: #9b9fa7;
+  --popover: #ffffff;
+  --popover-foreground: #1c1d21;
+  --primary: #1d756b;
+  --primary-foreground: #ffffff;
+  --ring: #1d756b;
+  --st-todo: #8b8f98;
+  --st-backlog: #a3a7ae;
+  --st-in-progress: #d79b16;
+  --st-on-hold: #d79b16;
+  --st-review: #7b61d9;
+  --st-done: #2f9e68;
+  --st-canceled: #9aa1ad;
+  --st-duplicate: #9aa1ad;
+}
+body.vscode-dark {
+  --background: #101113;
+  --panel: #141518;
+  --group: #18191c;
+  --hover: #1c1d21;
+  --active: #232428;
+  --border: #222327;
+  --border-strong: #2e2f34;
+  --foreground: #e4e5e8;
+  --muted-foreground: #8b8e96;
+  --subtle-foreground: #5f626a;
+  --popover: #1b1c1f;
+  --popover-foreground: #e4e5e8;
+  --primary: #5cc4b0;
+  --primary-foreground: #0d2924;
+  --ring: #5cc4b0;
+  --st-todo: #9a9da5;
+  --st-backlog: #6f727a;
+  --st-in-progress: #f0bf4c;
+  --st-on-hold: #f0bf4c;
+  --st-review: #a593f2;
+  --st-done: #4cb782;
+  --st-canceled: #6f727a;
+  --st-duplicate: #6f727a;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-panel: var(--panel);
+  --color-group: var(--group);
+  --color-hover: var(--hover);
+  --color-active: var(--active);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --font-sans: "Inter Variable", Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html, body { margin: 0; height: 100%; background: var(--background); }
+  body { font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
+  button { cursor: default; }
+  ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
+}
+
+/* Status shapes come from the steps schema; the check and cross marks are cut out of the filled circle. */
+.vm-status-icon .vm-status-mark { stroke: var(--background); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+
+/* The Visual Markdown theme renders the content. Inside the app it drops its own page frame. */
+.vm-app .markdown-preview.markdown-preview[data-for="preview"] {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 15px;
+  --text: var(--foreground);
+}
+.vm-app .markdown-preview.markdown-preview > :first-child { margin-top: 0; }
+.vm-app .vm-prose { overflow-wrap: anywhere; }
+.vm-app .vm-prose img { max-width: 100%; }
+.vm-app .vm-prose table { width: 100%; }
+.vm-app .viewer-graph { margin-inline: 0; }
+.vm-app .viewer-graph img { display: block; width: 100%; background: #fff; padding: 8px; border-radius: 8px; }
+.vm-app .viewer-render-error { color: var(--muted-foreground); }
+
+/* The static reading view (fallback without JavaScript and for printing). */
+#read { max-width: 840px; margin: 0 auto; padding: 32px 24px; }
+#read .viewer-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#read .viewer-graph img { display: block; width: 100%; background: #fff; padding: 8px; }
+#read .viewer-state-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+
+@media print {
+  #app { display: none !important; }
+  #read, #read[hidden] { display: block !important; padding: 0; max-width: none; }
+  #read .markdown-preview { padding: 0 !important; max-width: none; background: #fff; }
+  #read h2, #read h3 { break-after: avoid; }
+  #read figure { break-inside: avoid; }
+}
