@@ -48,7 +48,7 @@ Die Preview überschreibt standardmäßig `margin` mit `0`. Eine gezielte Regel 
 
 ## Canvas-Viewer
 
-Der Canvas öffnet in einem eigenen VS-Code-Tab als Themenliste mit Statusfiltern. Ein Punkt öffnet sich in einem großen Dialog mit den Visual-Markdown-Bausteinen. Änderungen an gespeicherten Punktdateien erscheinen im geöffneten Viewer. Über „Quelle öffnen“ erreichst du das Markdown.
+Der Canvas öffnet in einem eigenen VS-Code-Tab als kompakte Arbeitsliste. Du kannst nach Status filtern und die Liste nach Status oder Thema gruppieren. Ein Punkt öffnet eine eigene Seite mit den Visual-Markdown-Bausteinen und seinen Eigenschaften. Der Rückweg zur Übersicht erhält Filter und Gruppierung. Änderungen an gespeicherten Punktdateien erscheinen direkt auf der geöffneten Seite. Über „Quelle öffnen“ erreichst du das Markdown.
 
 Für einen lokalen Test im Repo brauchst du Node.js ab 22.12 und VS Code ab 1.110.
 

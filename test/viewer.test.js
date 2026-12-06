@@ -24,8 +24,10 @@ test('a saved point update drives both views and keeps the existing chart availa
   await writeFile(source, '# Beispiel\n\nworkflow: review\n\nJetzt prüfen.\n\n' + chart);
   const after = await loadCanvas(canvas, { cached: before.diagrams });
   const html = await renderPage(after);
-  assert.match(html, /data-open="one"/);
-  assert.match(html, /data-workflow="review">Im Review<\/span>/);
+  assert.match(html, /href="#punkt-one" data-open="one"/);
+  assert.match(html, /data-group-by="status">[\s\S]*?<h2>[^\n]*<span>Im Review<\/span>/);
+  assert.match(html, /<template id="topic-rows">[\s\S]*?<h2><span>Pakete<\/span>/);
+  assert.match(html, /<section id="point-page" aria-labelledby="point-title"/);
   assert.match(html, /<div id="read"[\s\S]*Jetzt prüfen\./);
   assert.match(html, /<img alt="Chart" src="data:image\/svg\+xml;base64,/);
 });
