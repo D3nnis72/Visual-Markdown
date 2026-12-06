@@ -10,12 +10,21 @@ const sorters = {
   updated: (a, b) => (b.updated ?? '').localeCompare(a.updated ?? '') || byOrder(a, b),
 };
 
+/** Whether a point passes the status filter and the done switch. */
+export const passes = (point, view) => (view.filter === 'all' || point.workflow === view.filter) &&
+  (view.showDone || view.filter === 'done' || !closed.has(point.workflow));
+
+/** Point ids in the order the canvas text lists them; points outside a list come last. */
+export function canvasOrder(data) {
+  const placed = Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match => match[1].split(' ').map(decodeURIComponent)).flat();
+  return [...new Set([...placed, ...data.points.map(point => point.id)])];
+}
+
 /** Turns the canvas into the groups the list shows for the current display options. */
 export function buildGroups(data, view) {
   const points = data.points
     .map((point, order) => ({ ...point, order }))
-    .filter(point => view.filter === 'all' || point.workflow === view.filter)
-    .filter(point => view.showDone || view.filter === 'done' || !closed.has(point.workflow))
+    .filter(point => passes(point, view))
     .sort(sorters[view.orderBy] ?? byOrder);
   if (view.groupBy === 'none') return points.length ? [{ key: 'all', points }] : [];
   if (view.groupBy === 'topic') {

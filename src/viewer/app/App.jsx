@@ -1,13 +1,15 @@
-import { BookOpen, ChevronDown, ChevronUp, Download, FileCode2, LayoutList, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Download, FileCode2, Search, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { CanvasView } from './components/CanvasView.jsx';
 import { CommandMenu } from './components/CommandMenu.jsx';
+import { OverviewHeader } from './components/Overview.jsx';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
 import { copy } from './i18n.js';
-import { buildGroups, parseHash, routeHash } from './model.js';
+import { buildGroups, canvasOrder, parseHash, passes, routeHash } from './model.js';
 import { editor, loadState, saveState } from './state.js';
 import { Button } from './ui/button.jsx';
 import { Kbd, Tooltip, TooltipProvider } from './ui/tooltip.jsx';
@@ -38,7 +40,12 @@ export function App({ initial }) {
   useEffect(() => saveState(initial.title, { ...view, route, listScroll: listScroll.current }), [view, route, initial.title]);
 
   const groups = useMemo(() => buildGroups(data, view), [data, view]);
-  const visible = useMemo(() => groups.flatMap(group => view.collapsed.includes(group.key) && group.title ? [] : group.points), [groups, view.collapsed]);
+  const shown = useMemo(() => new Set(data.points.filter(point => passes(point, view)).map(point => point.id)), [data, view]);
+  const visible = useMemo(() => {
+    if (view.layout === 'list') return groups.flatMap(group => view.collapsed.includes(group.key) && group.title ? [] : group.points);
+    const byId = new Map(data.points.map(point => [point.id, point]));
+    return canvasOrder(data).filter(id => shown.has(id)).map(id => byId.get(id));
+  }, [groups, view.collapsed, view.layout, data, shown]);
   const point = route.view === 'point' ? data.points.find(candidate => candidate.id === route.id) : null;
   const position = point ? visible.findIndex(candidate => candidate.id === point.id) : -1;
 
@@ -206,15 +213,19 @@ export function App({ initial }) {
                   <Button size="icon" id="source" aria-label={t.source} onClick={() => editor.postMessage({ type: 'source', pointId: point.id })}><FileCode2 /></Button>
                 </Tooltip>
               )}
-              <Tooltip content={reading ? t.workspace : t.reading}>
-                <Button size="icon" id="mode" aria-label={reading ? t.workspace : t.reading} aria-pressed={reading}
-                  onClick={() => go(reading ? { view: 'list' } : { view: 'reading' }, 'fade')}>
-                  {reading ? <LayoutList /> : <BookOpen />}
-                </Button>
-              </Tooltip>
+              {!reading && (
+                <Tooltip content={t.reading}>
+                  <Button size="icon" id="mode" aria-label={t.reading} onClick={() => go({ view: 'reading' }, 'fade')}><BookOpen /></Button>
+                </Tooltip>
+              )}
               {editor && (
                 <Tooltip content={t.export}>
                   <Button size="icon" id="export" aria-label={t.export} onClick={() => editor.postMessage({ type: 'export' })}><Download /></Button>
+                </Tooltip>
+              )}
+              {(point || reading) && (
+                <Tooltip content={t.close} shortcut="Esc">
+                  <Button size="icon" id="close" aria-label={t.close} className="ml-1" onClick={() => go({ view: 'list' }, point ? 'back' : 'fade')}><X /></Button>
                 </Tooltip>
               )}
             </div>
@@ -249,11 +260,23 @@ export function App({ initial }) {
                 ) : reading ? (
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />
                 ) : (
+                  <motion.div key={view.layout} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease }}>
+                  {view.layout === 'list' ? (
                   <ListView
                     data={data} t={t} lang={data.lang} view={view} update={update} groups={groups}
                     selected={selected} setSelected={setSelected} onOpen={openPoint}
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
+                    header={<OverviewHeader data={data} t={t} view={view} update={update} />}
                   />
+                ) : (
+                  <CanvasView
+                    data={data} t={t} lang={data.lang} view={view} shown={shown}
+                    selected={selected} setSelected={setSelected} onOpen={openPoint}
+                    scrollRef={scrollRef} restoreScroll={listScroll.current}
+                    header={<OverviewHeader data={data} t={t} view={view} update={update} />}
+                  />
+                  )}
+                  </motion.div>
                 )}
               </motion.div>
             </AnimatePresence>

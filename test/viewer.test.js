@@ -81,3 +81,26 @@ test('two copies of a diagram keep their own markers and styles', () => {
   assert.match(scoped, /href="#v1-end"/);
   assert.match(scoped, /href="#elsewhere"/);
 });
+
+test('canvas text stays around the point lists, which become live list slots', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const canvas = join(root, 'test.canvas.md');
+  await writeFile(canvas, [
+    '# Prüfung', '', 'Einleitung vor allem.', '', '## Pakete', '', 'Frage zum Thema.', '',
+    '- [Eins](one.md)', '- [Zwei](two.md)', '', 'Text danach mit [Verweis](one.md).', '',
+    '- Normale Liste', '- ohne Punkte', '',
+  ].join('\n'));
+  await writeFile(join(root, 'one.md'), '# Erster\n\nworkflow: review\n\nA.\n');
+  await writeFile(join(root, 'two.md'), '# Zweiter\n\nB.\n');
+  const model = await loadCanvas(canvas);
+  assert.doesNotMatch(model.html, /<h1>/);
+  assert.match(model.html, /<p>Einleitung vor allem\.<\/p>[\s\S]*<h2>Pakete<\/h2>\s*<p>Frage zum Thema\.<\/p>\s*<div class="vm-points" data-vm-points="one two"><\/div>/);
+  assert.match(model.html, /<a href="#punkt-one" data-point="one">Verweis<\/a>/);
+  assert.match(model.html, /<li>Normale Liste<\/li>/);
+  const html = await renderPage(model);
+  const data = JSON.parse(/<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html)[1]);
+  assert.equal(data.html, model.html);
+  // Without JavaScript the slot is a plain list of links.
+  assert.match(html, /<div id="read"[\s\S]*Einleitung vor allem[\s\S]*<a href="#punkt-one">Erster<\/a> · Im Review/);
+});

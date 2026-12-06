@@ -4,7 +4,6 @@ import { useEffect, useRef } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { FILTERS } from '../model.js';
-import { DisplayOptions } from './DisplayOptions.jsx';
 import { StatusIcon, TopicDot, topicColor } from './StatusIcon.jsx';
 
 const ease = [0.2, 0.65, 0.3, 1];
@@ -24,7 +23,7 @@ function columns(view) {
   };
 }
 
-function Tabs({ data, t, filter, onFilter }) {
+export function Tabs({ data, t, filter, onFilter }) {
   return (
     <nav className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg border border-border bg-panel p-0.5" aria-label={t.status}>
       {FILTERS.map(key => {
@@ -149,7 +148,7 @@ function Group({ group, children, collapsed, onToggle, t, data }) {
   );
 }
 
-export function ListView({ data, t, lang, view, update, groups, selected, setSelected, onOpen, scrollRef, restoreScroll }) {
+export function ListView({ data, t, lang, view, update, groups, selected, setSelected, onOpen, scrollRef, restoreScroll, header }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,23 +157,13 @@ export function ListView({ data, t, lang, view, update, groups, selected, setSel
     collapsed: view.collapsed.includes(key) ? view.collapsed.filter(item => item !== key) : [...view.collapsed, key],
   });
   const cols = columns(view);
-  const topics = new Set(data.points.map(point => point.topic)).size;
 
   return (
     <div id="work" className="mx-auto w-full max-w-[1120px] px-4 pt-10 pb-24 sm:px-8">
-      <div className="mb-7 px-3">
-        <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.02em] text-foreground">{data.title}</h1>
-        <p className="mt-1.5 text-[13px] text-muted-foreground">
-          <span className="font-mono">{data.points.length}</span> {t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}
-        </p>
-      </div>
-      <div className="mb-3 flex items-center justify-between gap-3 px-1">
-        <Tabs data={data} t={t} filter={view.filter} onFilter={filter => update({ filter })} />
-        <DisplayOptions t={t} view={view} update={update} />
-      </div>
+      {header}
       <div
         style={{ '--cols': cols.template }}
-        className={cn('grid grid-cols-[var(--cols)] gap-4 border-b border-border px-3 pt-3 pb-2.5 text-subtle-foreground max-sm:hidden', label)}
+        className={cn('-mt-5 grid grid-cols-[var(--cols)] gap-4 border-b border-border px-3 pt-3 pb-2.5 text-subtle-foreground max-sm:hidden', label)}
         aria-hidden="true"
       >
         {view.props.id && <span>{t.id}</span>}

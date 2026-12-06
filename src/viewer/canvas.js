@@ -141,11 +141,47 @@ function parsePoint(source, file) {
   };
 }
 
-async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter }) {
+/**
+ * In the canvas itself, a top-level list whose every item links to a point file becomes a placeholder.
+ * The viewer renders the live point list there, so the text around it stays where the author wrote it.
+ */
+function replacePointLists(tokens, path, routes) {
+  const target = href => {
+    const name = relativePath(href);
+    return name ? routes.get(resolve(dirname(path), name)) : undefined;
+  };
+  for (let start = 0; start < tokens.length; start++) {
+    const open = tokens[start];
+    if (!['bullet_list_open', 'ordered_list_open'].includes(open.type) || open.level !== 0) continue;
+    const close = tokens.findIndex((token, index) => index > start && token.level === 0 && token.type === open.type.replace('_open', '_close'));
+    const ids = [];
+    let items = 0;
+    let linked = 0;
+    for (let index = start + 1; index < close; index++) {
+      const token = tokens[index];
+      if (token.type === 'list_item_open' && token.level === 1) items++;
+      if (token.type === 'inline' && token.level === 3) {
+        const id = token.children.map(child => child.type === 'link_open' && target(child.attrGet('href'))).find(Boolean);
+        if (id) {
+          ids.push(id);
+          linked++;
+        }
+      }
+    }
+    if (!items || linked !== items) continue;
+    const block = Object.assign(new tokens[start].constructor('html_block', '', 0), {
+      content: `<div class="vm-points" data-vm-points="${ids.map(encodeURIComponent).join(' ')}"></div>\n`, block: true,
+    });
+    tokens.splice(start, close - start + 1, block);
+  }
+}
+
+async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists = false }) {
   const inline = [];
   const badges = point.badges ? `  badges: ${point.badges}\n` : '';
   const source = `---\nvisual:\n  lang: ${lang}\n${badges}---\n${point.body}`;
   const tokens = md.parse(withoutFrontmatter(transform(source)), {});
+  if (pointLists) replacePointLists(tokens, path, routes);
   for (const token of tokens) {
     if (token.type === 'fence' && ['mermaid', 'vega-lite'].includes(token.info.trim())) {
       const kind = token.info.trim();
@@ -217,6 +253,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   const diagrams = new Map();
   const counter = { value: 0 };
   let internal = isInternal(visual);
+  let html = '';
   try {
     for (const group of groups) {
       for (const point of group.points) {
@@ -227,8 +264,13 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
       }
       delete group.files;
     }
+    // The canvas text itself, without its title: intro, notes, cards and diagrams around the point lists.
+    const body = withoutFrontmatter(input).replace(/^\s*# [^\n]*\n?/, '');
+    html = await renderBody({ id: 'canvas', body }, canvas, {
+      root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists: true,
+    });
   } finally {
     await mermaid.close();
   }
-  return { title, groups, lang, dependencies, internal, visual, diagrams };
+  return { title, groups, lang, dependencies, internal, visual, diagrams, html };
 }

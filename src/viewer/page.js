@@ -28,6 +28,7 @@ export function canvasContent(canvas) {
     lang: canvas.lang,
     internal: Boolean(canvas.internal),
     topics: canvas.groups.map(group => group.title),
+    html: canvas.html ?? '',
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),
     points: canvas.groups.flatMap(group => group.points.map(point => ({
       id: point.id, title: point.title, workflow: point.workflow, status: point.status,
@@ -36,13 +37,15 @@ export function canvasContent(canvas) {
   };
 }
 
-/** Static reading view: shown without JavaScript and used for printing. */
+/** Static reading view, shown only without JavaScript: the canvas text with plain point lists, then every point. */
 function readingView(canvas) {
-  const contents = canvas.groups.map(group => `<li>${esc(group.title)}<ul>${
-    group.points.map(point => `<li><a href="#${anchor(point.id)}">${esc(point.title)}</a></li>`).join('')
-  }</ul></li>`).join('');
+  const points = new Map(canvas.groups.flatMap(group => group.points.map(point => [point.id, point])));
+  const lists = (canvas.html ?? '').replace(/<div class="vm-points" data-vm-points="([^"]*)"><\/div>/g, (_, ids) => `<ul>${
+    ids.split(' ').map(decodeURIComponent).map(id => points.get(id)).filter(Boolean)
+      .map(point => `<li><a href="#${anchor(point.id)}">${esc(point.title)}</a> · ${esc(point.status)}</li>`).join('')
+  }</ul>`);
   return `<h1>${esc(canvas.title)}</h1>
-    ${contents ? `<nav class="viewer-contents"><ul>${contents}</ul></nav>` : ''}
+    ${lists}
     ${canvas.groups.map(group => group.points.map(point => `<article id="${anchor(point.id)}" data-note="${esc(point.id)}" data-workflow="${point.workflow}">
       <div class="viewer-note-head"><h2>${esc(point.title)}</h2><span class="viewer-state">${statusIcon(point.workflow)} ${esc(point.status)}</span></div>
       <div class="viewer-prose">${point.html}</div>

@@ -11,6 +11,7 @@ export const copy = {
     pointsLabel: 'Punkte', topicsLabel: 'Themen', point: 'Punkt', updatedShort: 'Stand',
     search: 'Punkte durchsuchen', searchPlaceholder: 'Punkt, Kennung oder Thema suchen …', noResults: 'Nichts gefunden.',
     actions: 'Aktionen', points: 'Punkte', overview: 'Übersicht',
+    layoutCanvas: 'Canvas', layoutList: 'Liste', close: 'Schließen', emptyList: 'Keine Punkte in dieser Auswahl.', morePoints: 'Weitere Punkte',
   },
   en: {
     all: 'All', reading: 'Reading view', workspace: 'Work view', source: 'Open source', export: 'Export HTML',
@@ -24,6 +25,7 @@ export const copy = {
     pointsLabel: 'points', topicsLabel: 'topics', point: 'Point', updatedShort: 'Updated',
     search: 'Search points', searchPlaceholder: 'Search by title, ID or topic …', noResults: 'Nothing found.',
     actions: 'Actions', points: 'Points', overview: 'Overview',
+    layoutCanvas: 'Canvas', layoutList: 'List', close: 'Close', emptyList: 'No points in this view.', morePoints: 'More points',
   },
 };
 

@@ -31,7 +31,7 @@ export function DisplayOptions({ t, view, update }) {
         </PopoverTrigger>
       </Tooltip>
       <PopoverContent className="w-[300px]" onCloseAutoFocus={event => event.preventDefault()}>
-        <div className="space-y-1 p-3">
+        {view.layout === 'list' && <div className="space-y-1 border-b border-border p-3">
           <Row label={t.grouping}>
             <Select value={view.groupBy} onValueChange={groupBy => update({ groupBy })}>
               <SelectTrigger aria-label={t.grouping}><SelectValue /></SelectTrigger>
@@ -53,8 +53,8 @@ export function DisplayOptions({ t, view, update }) {
               </SelectContent>
             </Select>
           </Row>
-        </div>
-        <div className="space-y-1 border-t border-border p-3">
+        </div>}
+        <div className="space-y-1 p-3">
           <Row label={t.showDone} htmlFor="show-done">
             <Switch id="show-done" checked={view.showDone} onCheckedChange={showDone => update({ showDone })} />
           </Row>

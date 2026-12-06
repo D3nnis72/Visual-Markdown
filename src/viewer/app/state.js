@@ -3,7 +3,7 @@ const vscode = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : nul
 export const editor = vscode;
 
 export const defaults = {
-  filter: 'all', groupBy: 'status', orderBy: 'manual', showDone: true, compact: false,
+  layout: 'canvas', filter: 'all', groupBy: 'status', orderBy: 'manual', showDone: true, compact: false,
   props: { id: true, status: true, topic: true, updated: true }, collapsed: [],
 };
 

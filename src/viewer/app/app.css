@@ -110,6 +110,15 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
 .vm-app .viewer-render-error { color: var(--muted-foreground); }
 .vm-print { display: none; }
 
+/* Canvas text: document headings stay below the page title, point lists line up with the text. */
+.vm-app .markdown-preview.markdown-preview.vm-canvas-text { padding-inline: 12px; }
+.vm-app .markdown-preview.markdown-preview.vm-canvas-text h2 { font-size: 19px; margin: 2.2em 0 0.35em; letter-spacing: -0.01em; }
+.vm-app .markdown-preview.markdown-preview.vm-canvas-text h3 { font-size: 16px; }
+.vm-app .markdown-preview.markdown-preview.vm-canvas-text .vm-points { margin-inline: -12px; }
+/* Point rows are app UI inside the text: no link underline or inline-icon rules from the theme. */
+.vm-app .markdown-preview.markdown-preview a.vm-point-row { border: 0; color: inherit; text-decoration: none; line-height: 1.4; }
+.vm-app .markdown-preview.markdown-preview a.vm-point-row svg { display: block; margin: 0; align-self: center; }
+
 /* The static reading view, only shown without JavaScript. */
 #read { max-width: 840px; margin: 0 auto; padding: 32px 24px; }
 #read .viewer-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
