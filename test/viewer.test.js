@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { loadCanvas } from '../src/viewer/canvas.js';
+import { renderPage } from '../src/viewer/page.js';
+
+test('a saved point update drives both views and keeps the existing chart available offline', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const canvas = join(root, 'test.canvas.md');
+  const source = join(root, 'one.md');
+  await writeFile(canvas, '# Prüfung\n\n## Pakete\n\n- [Eintrag](one.md)\n');
+  const chart = [
+    '| Paket | Anzahl |', '| --- | ---: |', '| Nord | 4 |', '',
+    '```chart', 'type: bar', 'x: Paket', 'y: Anzahl',
+    'says: Nord hat vier Positionen.', 'basis: Beispieldaten', 'source: Test', '```',
+  ].join('\n');
+  await writeFile(source, '# Beispiel\n\nworkflow: todo\n\nOffen.\n\n' + chart);
+  const before = await loadCanvas(canvas);
+  assert.equal(before.groups[0].points[0].status, 'Offen');
+  assert.equal(before.diagrams.size, 1);
+  await writeFile(source, '# Beispiel\n\nworkflow: review\n\nJetzt prüfen.\n\n' + chart);
+  const after = await loadCanvas(canvas, { cached: before.diagrams });
+  const html = await renderPage(after);
+  assert.match(html, /data-open="one"/);
+  assert.match(html, /data-workflow="review">Im Review<\/span>/);
+  assert.match(html, /<div id="read"[\s\S]*Jetzt prüfen\./);
+  assert.match(html, /<img alt="Chart" src="data:image\/svg\+xml;base64,/);
+});
+
+test('only project files are read and Markdown cannot add a script to a view', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const workspace = join(root, 'projekt');
+  await mkdir(workspace);
+  const canvas = join(workspace, 'test.canvas.md');
+  const point = join(workspace, 'one.md');
+  await writeFile(canvas, '# Prüfung\n\n## Pakete\n\n- [Eintrag](one.md)\n');
+  await writeFile(point, '# Beispiel\n\nLesbarer Text.\n\n<script>document.body.dataset.untrusted = 1</script>\n');
+  const model = await loadCanvas(canvas);
+  assert.match(model.groups[0].points[0].html, /Lesbarer Text/);
+  assert.doesNotMatch(model.groups[0].points[0].html, /dataset\.untrusted/);
+
+  const other = join(root, 'other.md');
+  await writeFile(other, '# Außerhalb');
+  await rm(point);
+  await symlink(other, point);
+  await assert.rejects(loadCanvas(canvas), /außerhalb des Canvas-Projekts/);
+});

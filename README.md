@@ -46,6 +46,31 @@ Die Preview überschreibt standardmäßig `margin` mit `0`. Eine gezielte Regel 
 - Änderungen an `config.js` (Mermaid-Optionen): Window neu laden, sonst greifen sie nicht.
 - Danach `examples/bausteine.md` im Preview öffnen. Die Seite zeigt jeden Baustein und sagt, worauf man achten soll.
 
+## Canvas-Viewer
+
+Der Canvas öffnet in einem eigenen VS-Code-Tab als Themenliste mit Statusfiltern. Ein Punkt öffnet sich in einem großen Dialog mit den Visual-Markdown-Bausteinen. Änderungen an gespeicherten Punktdateien erscheinen im geöffneten Viewer. Über „Quelle öffnen“ erreichst du das Markdown.
+
+Für einen lokalen Test im Repo brauchst du Node.js ab 22.12 und VS Code ab 1.110.
+
+```bash
+npm ci
+code --extensionDevelopmentPath="$PWD" examples/viewer
+```
+
+Öffne in der Entwicklungsinstanz die [Paketprüfung](examples/viewer/paketpruefung.canvas.md) über den Explorer. VS Code öffnet Dateien mit der Endung `.canvas.md` im Viewer. Bei einem bereits geöffneten Quelltext wählst du im Tab-Menü „Reopen Editor With → Visual Markdown Canvas“.
+
+Die Canvas-Datei enthält einen Titel und Themen als Markdown-Überschriften zweiter Ebene. Darunter stehen Listen mit relativen Links zu den Punktdateien. Ein Punkt beginnt mit einem Titel. Darauf kann `workflow: todo`, `workflow: review` oder ein anderer [Zustand der Arbeitsliste](#steps) folgen. Danach steht die Beschreibung in Markdown. Der Viewer übernimmt die Kennung aus dem Dateinamen und liest Punktdateien und Bilder im Projektordner.
+
+Passe beim Statuswechsel auch die Beschreibung an. Offen steht die Frage im Vordergrund. In Arbeit steht dort der vereinbarte Auftrag. Im Review beschreibst du den aktuellen Stand und was geprüft werden soll. Nach der Abnahme bleiben Ergebnis und Beleg.
+
+„HTML exportieren“ erzeugt eine eigenständige Datei mit Bildern und Grafiken. Derselbe Export ist über das Terminal verfügbar:
+
+```bash
+npm run viewer -- examples/viewer/paketpruefung.canvas.md /tmp/paketpruefung.html
+```
+
+Für Mermaid und `flow` rendert der Export mit lokal installiertem Chrome oder Chromium. Ein abweichender Pfad lässt sich über `CHROME_PATH` setzen. Die fertige HTML-Datei öffnet offline im Browser. Mit der Druckfunktion des Browsers lässt sich bei Bedarf die vollständige Leseansicht als PDF sichern.
+
 ## Bausteine
 
 Das Stand-Band zeigt den Stand, das Erstellungsdatum und den optionalen Status aus `visual:` im Frontmatter, also `as-of`, `created` und `status`. Beide Daten stehen im Format `JJJJ-MM-TT`. Wer das Dokument ändert, setzt `as-of` neu. Ein Stand, der älter als sieben Tage ist, bekommt eine Warnfarbe. Rechts im Band kopiert ein Knopf den Pfad des Dokuments, damit man mit einem Agent über die ganze Datei sprechen kann. Ein `steps`-Block zeigt Fortschritt und eine Arbeitsliste mit Zuständen, Zuständigen und Abhängigkeiten. Fehler im Block erscheinen mit der Zeilennummer. Das Datum steht unter `visual.as-of`. Die ergänzten Texte sind auf Deutsch, mit `visual.lang: en` auf Englisch.

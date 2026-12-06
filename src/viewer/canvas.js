@@ -1,0 +1,207 @@
+import { readFile, realpath } from 'node:fs/promises';
+import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import MarkdownIt from 'markdown-it';
+import sanitizeHtml from 'sanitize-html';
+import { transform } from '../core.js';
+import { readVisual } from '../frontmatter.js';
+import { escapeHtml } from '../html.js';
+import { isInternal } from '../share.js';
+import { WORKFLOWS } from '../steps/schema.js';
+import { createMermaidRenderer, renderChart } from './diagrams.js';
+
+const md = new MarkdownIt({ html: true });
+const mediaTypes = {
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml',
+};
+const german = {
+  todo: 'Offen', 'in-progress': 'In Arbeit', review: 'Im Review', backlog: 'Backlog',
+  'on-hold': 'Wartet', done: 'Erledigt', canceled: 'Abgebrochen', duplicate: 'Doppelt',
+};
+
+const clean = (html, namespace) => sanitizeHtml(html, {
+  allowedTags: [...sanitizeHtml.defaults.allowedTags, 'figure', 'figcaption', 'details', 'summary',
+    'img', 'button', 'sup', 'section', 'svg', 'g', 'path', 'circle', 'rect', 'line', 'polygon', 'polyline', 'title'],
+  allowedAttributes: {
+    '*': ['class', 'id', 'title', 'role', 'aria-*', 'data-*', 'style', 'tabindex'],
+    a: ['href'], img: ['src', 'alt', 'width', 'height', 'loading'],
+    button: ['type', 'disabled'], details: ['open'], ol: ['start'],
+    svg: ['viewBox', 'fill', 'stroke', 'width', 'height', 'xmlns'],
+    g: ['fill', 'stroke', 'transform'],
+    path: ['d', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'],
+    circle: ['cx', 'cy', 'r', 'fill', 'stroke', 'stroke-width'],
+    rect: ['x', 'y', 'width', 'height', 'rx', 'fill', 'stroke'],
+    line: ['x1', 'x2', 'y1', 'y2', 'stroke', 'stroke-width'],
+    polygon: ['points', 'fill', 'stroke'],
+    polyline: ['points', 'fill', 'stroke', 'stroke-width'],
+  },
+  allowedStyles: {
+    '*': {
+      width: [/^\d+(?:\.\d+)?%$/],
+      left: [/^-?\d+(?:\.\d+)?%$/],
+      flex: [/^\d+(?:\.\d+)? 1 0$/],
+      '--vm-gallery-columns': [/^[1-6]$/],
+    },
+  },
+  allowedSchemes: ['https', 'http', 'mailto'],
+  allowedSchemesByTag: { img: ['data'] },
+  allowProtocolRelative: false,
+  parser: { lowerCaseAttributeNames: false },
+  transformTags: {
+    '*': (tagName, attributes) => {
+      if (attributes.id) attributes.id = namespace + '--' + attributes.id;
+      if (attributes.href?.startsWith('#') && !attributes['data-point']) {
+        attributes.href = '#' + namespace + '--' + attributes.href.slice(1);
+      }
+      if (attributes['data-copy-id']) attributes['data-copy-id'] = namespace + '--' + attributes['data-copy-id'];
+      return { tagName, attribs: attributes };
+    },
+  },
+});
+
+const withoutFrontmatter = source => source.split(/\r?\n/).slice(readVisual(source).endLine + 1).join('\n');
+const dataImage = (type, buffer) => 'data:' + type + ';base64,' + Buffer.from(buffer).toString('base64');
+
+function isWithin(root, path) {
+  const difference = relative(root, path);
+  return difference !== '..' && !difference.startsWith('..' + sep) && !isAbsolute(difference);
+}
+
+function relativePath(href) {
+  if (!href || /^(?:[\w+.-]+:|[/\\#])/.test(href)) return null;
+  return decodeURIComponent(href.split(/[?#]/, 1)[0]);
+}
+
+async function checkedPath(root, path, dependencies) {
+  if (!isWithin(root, path)) throw new Error('Der Verweis liegt außerhalb des Canvas-Projekts.');
+  dependencies.add(path);
+  const actual = await realpath(path);
+  if (!isWithin(root, actual)) throw new Error('Der Verweis führt außerhalb des Canvas-Projekts.');
+  dependencies.add(actual);
+  return actual;
+}
+
+function parseIndex(input) {
+  let title = 'Canvas';
+  const groups = [];
+  let listDepth = 0;
+  const tokens = md.parse(input, {});
+  for (const [index, token] of tokens.entries()) {
+    if (token.type === 'list_item_open') listDepth++;
+    if (token.type === 'list_item_close') listDepth--;
+    if (token.type === 'heading_open' && token.tag === 'h1') title = tokens[index + 1].content;
+    if (token.type === 'heading_open' && token.tag === 'h2') {
+      groups.push({ title: tokens[index + 1].content, files: [] });
+    }
+    if (listDepth && token.type === 'inline' && groups.length) {
+      for (const link of token.children.filter(child => child.type === 'link_open')) {
+        const file = relativePath(link.attrGet('href'));
+        if (file && extname(file) === '.md') groups.at(-1).files.push(file);
+      }
+    }
+  }
+  return { title, groups: groups.filter(group => group.files.length) };
+}
+
+function parsePoint(source, file) {
+  const id = basename(file, '.md');
+  const visual = readVisual(source).visual;
+  const body = withoutFrontmatter(source).trimStart();
+  const heading = /^# ([^\n]+)\n*/.exec(body);
+  const remainder = heading ? body.slice(heading[0].length) : body;
+  const state = /^workflow:[ \t]*([^\s]*)[ \t]*(?:\n+|$)/.exec(remainder);
+  const workflow = state?.[1] ?? 'todo';
+  if (!Object.hasOwn(WORKFLOWS, workflow)) throw new Error(`${id}.md: unbekannter workflow „${workflow}“.`);
+  return {
+    id, title: heading?.[1] ?? id, workflow,
+    badges: visual?.badges, internal: isInternal(visual),
+    body: state ? remainder.slice(state[0].length) : remainder,
+  };
+}
+
+async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams }) {
+  const badges = point.badges ? `  badges: ${point.badges}\n` : '';
+  const source = `---\nvisual:\n  lang: ${lang}\n${badges}---\n${point.body}`;
+  const tokens = md.parse(withoutFrontmatter(transform(source)), {});
+  for (const token of tokens) {
+    if (token.type === 'fence' && ['mermaid', 'vega-lite'].includes(token.info.trim())) {
+      const kind = token.info.trim();
+      const label = kind === 'mermaid' ? 'Ablaufdiagramm' : 'Chart';
+      try {
+        const key = kind + '\n' + token.content;
+        const svg = diagrams.get(key) ?? cached.get(key) ??
+          (kind === 'mermaid' ? await mermaid.render(token.content) : await renderChart(token.content));
+        diagrams.set(key, svg);
+        token.type = 'html_block';
+        token.content = `<figure class="viewer-graph"><img alt="${label}" src="${dataImage('image/svg+xml', svg)}"></figure>`;
+      } catch (error) {
+        token.type = 'html_block';
+        token.content = `<p class="viewer-render-error">${label}: ${escapeHtml(error.message)}</p><pre>${escapeHtml(token.content)}</pre>`;
+      }
+    }
+    for (const child of token.children ?? []) {
+      if (child.type === 'image') {
+        const name = relativePath(child.attrGet('src'));
+        const file = name && resolve(dirname(path), name);
+        const type = file && mediaTypes[extname(file).toLowerCase()];
+        try {
+          if (!type) throw new Error('Lokales Bildformat erforderlich.');
+          child.attrSet('src', dataImage(type, await readFile(await checkedPath(root, file, dependencies))));
+        } catch {
+          child.type = 'text';
+          child.content = `[Bild: ${child.content || name || 'Bildverweis'}]`;
+        }
+      } else if (child.type === 'link_open') {
+        const href = child.attrGet('href');
+        const name = relativePath(href);
+        const destination = name && routes.get(resolve(dirname(path), name));
+        if (destination) {
+          child.attrSet('href', '#punkt-' + encodeURIComponent(destination));
+          child.attrSet('data-point', destination);
+        }
+      }
+    }
+  }
+  return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id));
+}
+
+export async function loadCanvas(file, { workspace = dirname(file), cached = new Map() } = {}) {
+  const root = await realpath(workspace);
+  const dependencies = new Set();
+  const canvas = await checkedPath(root, await realpath(file), dependencies);
+  const input = await readFile(canvas, 'utf8');
+  const visual = readVisual(input).visual;
+  const lang = visual?.lang === 'en' ? 'en' : 'de';
+  const { title, groups } = parseIndex(withoutFrontmatter(input));
+  const routes = new Map();
+  for (const group of groups) {
+    group.points = [];
+    for (const name of group.files) {
+      const path = resolve(dirname(canvas), name);
+      if (routes.has(path)) continue;
+      const actual = await checkedPath(root, path, dependencies);
+      const point = parsePoint(await readFile(actual, 'utf8'), path);
+      if (Array.from(routes.values()).includes(point.id)) throw new Error(`Doppelte Kennung: ${point.id}`);
+      routes.set(path, point.id);
+      group.points.push({ ...point, path });
+    }
+  }
+
+  const mermaid = createMermaidRenderer();
+  const diagrams = new Map();
+  let internal = isInternal(visual);
+  try {
+    for (const group of groups) {
+      for (const point of group.points) {
+        point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams });
+        delete point.body;
+        internal ||= point.internal;
+        point.status = lang === 'de' ? german[point.workflow] : WORKFLOWS[point.workflow].label;
+      }
+      delete group.files;
+    }
+  } finally {
+    await mermaid.close();
+  }
+  return { title, groups, lang, dependencies, internal, visual, diagrams };
+}

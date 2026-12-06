@@ -1,7 +1,29 @@
 {
   "name": "visual-markdown",
+  "displayName": "Visual Markdown",
+  "publisher": "d3nnis72",
+  "version": "0.1.0",
   "type": "module",
   "private": true,
+  "main": "./viewer/extension.cjs",
+  "engines": {
+    "vscode": "^1.110.0",
+    "node": ">=22.12.0"
+  },
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "visualMarkdown.canvas",
+        "displayName": "Visual Markdown Canvas",
+        "selector": [
+          {
+            "filenamePattern": "*.canvas.md"
+          }
+        ],
+        "priority": "default"
+      }
+    ]
+  },
   "scripts": {
     "linear-sync": "node scripts/linear-sync.mjs",
     "linear-service": "node scripts/linear-service.mjs",
@@ -9,13 +31,19 @@
     "test": "node scripts/build-parser.mjs && node --test test/",
     "tokens": "node scripts/count-tokens.mjs",
     "preview": "node scripts/preview.mjs",
+    "viewer": "node scripts/viewer.mjs",
     "check": "node scripts/check.mjs",
     "patch-mpe": "node scripts/patch-mpe.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
     "gpt-tokenizer": "^4.1.0",
+    "less": "^4.9.1",
     "markdown-it": "^15.0.3",
-    "less": "^4.9.1"
+    "mermaid": "11.17.2",
+    "puppeteer-core": "26.0.0",
+    "sanitize-html": "2.18.2",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0"
   }
 }
