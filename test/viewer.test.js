@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { loadCanvas } from '../src/viewer/canvas.js';
 import { renderPage } from '../src/viewer/page.js';
+import { scopeIds } from '../src/viewer/scope-ids.js';
 
 test('a saved point update drives both views and keeps the existing chart available offline', async t => {
   const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
@@ -31,7 +32,8 @@ test('a saved point update drives both views and keeps the existing chart availa
   assert.equal(data.points[0].status, 'Im Review');
   assert.equal(data.points[0].topic, 'Pakete');
   assert.equal(data.statuses['in-progress'], 'In Arbeit');
-  assert.match(data.points[0].html, /<img alt="Chart" src="data:image\/svg\+xml;base64,/);
+  assert.match(data.points[0].html, /<figure class="viewer-graph" role="img" aria-label="Chart"><svg [^>]*class="marks"/);
+  assert.doesNotMatch(data.points[0].html, /<img alt="Chart"/);
   assert.match(html, /<div id="app"><\/div>/);
   assert.match(html, /<div id="read"[\s\S]*Jetzt prüfen\./);
 });
@@ -67,4 +69,15 @@ test('point text cannot close the data block that carries the canvas', async t =
   const data = JSON.parse(block[1]);
   assert.equal(data.points[0].title, 'Titel </script><script>alert(1)</script>');
   assert.equal(data.points[0].updated, '2026-12-05');
+});
+
+test('two copies of a diagram keep their own markers and styles', () => {
+  const svg = '<svg id="m"><style>#m .edge{stroke:#333}</style><marker id="end"></marker>' +
+    '<path marker-end="url(#end)"></path><a href="#end">x</a><a href="#elsewhere">y</a></svg>';
+  const scoped = scopeIds(svg, 'v1-');
+  assert.match(scoped, /<svg id="v1-m"><style>#v1-m \.edge\{stroke:#333\}<\/style>/);
+  assert.match(scoped, /<marker id="v1-end">/);
+  assert.match(scoped, /marker-end="url\(#v1-end\)"/);
+  assert.match(scoped, /href="#v1-end"/);
+  assert.match(scoped, /href="#elsewhere"/);
 });

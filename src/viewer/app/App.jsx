@@ -1,6 +1,7 @@
 import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Download, FileCode2, LayoutList, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
@@ -31,6 +32,7 @@ export function App({ initial }) {
   const [direction, setDirection] = useState('none');
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState('');
+  const [printing, setPrinting] = useState(false);
   const scrollRef = useRef(null);
   const listScroll = useRef(view.listScroll ?? 0);
 
@@ -60,6 +62,26 @@ export function App({ initial }) {
     const target = visible[position + delta];
     if (target) go({ view: 'point', id: target.id }, delta < 0 ? 'back' : 'forward');
   }, [visible, position, go]);
+
+  // Printing always produces the full reading view, whatever is on screen.
+  useEffect(() => {
+    let dark = false;
+    const before = () => {
+      dark = document.body.classList.contains('vscode-dark');
+      document.body.classList.remove('vscode-dark');
+      flushSync(() => setPrinting(true));
+    };
+    const after = () => {
+      if (dark) document.body.classList.add('vscode-dark');
+      setPrinting(false);
+    };
+    addEventListener('beforeprint', before);
+    addEventListener('afterprint', after);
+    return () => {
+      removeEventListener('beforeprint', before);
+      removeEventListener('afterprint', after);
+    };
+  }, []);
 
   // Browser back and forward.
   useEffect(() => {
@@ -104,8 +126,8 @@ export function App({ initial }) {
       const key = event.key;
       if (route.view === 'point') {
         if (key === 'Escape') go({ view: 'list' });
-        else if (key === 'j' || key === 'ArrowDown' && event.shiftKey) step(1);
-        else if (key === 'k' || key === 'ArrowUp' && event.shiftKey) step(-1);
+        else if (key === 'ArrowDown' || key === 'j') step(1);
+        else if (key === 'ArrowUp' || key === 'k') step(-1);
         else return;
       } else if (route.view === 'list') {
         const index = visible.findIndex(candidate => candidate.id === selected);
@@ -128,7 +150,8 @@ export function App({ initial }) {
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
-        <div className="vm-app flex h-dvh flex-col bg-background text-foreground antialiased">
+        {printing && <div className="vm-print vm-app"><ReadingView data={data} t={t} onOpenPoint={openPoint} /></div>}
+        <div className="vm-app vm-screen flex h-dvh flex-col bg-background text-foreground antialiased">
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
             <div className="flex min-w-0 items-center gap-2 text-[13px]">
               {point ? (
@@ -150,10 +173,10 @@ export function App({ initial }) {
               {point && visible.length > 1 && position >= 0 && (
                 <div id="point-nav" className="mr-1 flex items-center gap-0.5">
                   <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{position + 1} / {visible.length}</span>
-                  <Tooltip content={t.previous} shortcut="K">
+                  <Tooltip content={t.previous} shortcut="↑">
                     <Button size="icon" variant="outline" aria-label={t.previous} disabled={position <= 0} onClick={() => step(-1)}><ChevronUp /></Button>
                   </Tooltip>
-                  <Tooltip content={t.next} shortcut="J">
+                  <Tooltip content={t.next} shortcut="↓">
                     <Button size="icon" variant="outline" aria-label={t.next} disabled={position >= visible.length - 1} onClick={() => step(1)}><ChevronDown /></Button>
                   </Tooltip>
                 </div>
@@ -212,7 +235,7 @@ export function App({ initial }) {
           </main>
           {route.view === 'list' && (
             <footer className="pointer-events-none fixed right-4 bottom-3 hidden items-center gap-1.5 text-[11px] text-subtle-foreground md:flex">
-              <Kbd>J</Kbd><Kbd>K</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
+              <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
             </footer>
           )}
         </div>

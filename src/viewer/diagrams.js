@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { launch } from 'puppeteer-core';
 import * as vega from 'vega';
 import { compile } from 'vega-lite';
-import { mermaidCss } from './theme.js';
 
 const chromePaths = [
   process.env.CHROME_PATH,
@@ -59,14 +58,8 @@ export function createMermaidRenderer() {
           flowchart: { htmlLabels: false, curve: 'linear' },
         }));
       }
-      return page.evaluate(async (definition, key, theme) => {
-        const { svg } = await window.mermaid.render(key, definition);
-        const image = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement;
-        const style = image.ownerDocument.createElementNS(image.namespaceURI, 'style');
-        style.textContent = theme;
-        image.prepend(style);
-        return new XMLSerializer().serializeToString(image);
-      }, source, `diagram-${++id}`, await mermaidCss);
+      return page.evaluate(async (definition, key) => (await window.mermaid.render(key, definition)).svg,
+        source, `diagram-${++id}`);
     },
     async close() {
       await browser?.close();

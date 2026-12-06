@@ -8,6 +8,7 @@ import { escapeHtml } from '../html.js';
 import { isInternal } from '../share.js';
 import { WORKFLOWS } from '../steps/schema.js';
 import { createMermaidRenderer, renderChart } from './diagrams.js';
+import { scopeIds } from './scope-ids.js';
 
 const md = new MarkdownIt({ html: true });
 const mediaTypes = {
@@ -57,6 +58,24 @@ const clean = (html, namespace) => sanitizeHtml(html, {
       }
       if (attributes['data-copy-id']) attributes['data-copy-id'] = namespace + '--' + attributes['data-copy-id'];
       return { tagName, attribs: attributes };
+    },
+  },
+});
+
+// Diagrams are inserted inline after sanitizing, so the theme in style.less styles them like the preview does.
+// They come from Mermaid (strict mode, HTML labels) and Vega; this pass still removes anything that could run or load code.
+const cleanSvg = svg => sanitizeHtml(svg, {
+  allowedTags: false,
+  allowedAttributes: false,
+  allowVulnerableTags: true,
+  parser: { xmlMode: true },
+  exclusiveFilter: frame => ['script', 'iframe', 'object', 'embed', 'a', 'image', 'use'].includes(frame.tag),
+  transformTags: {
+    '*': (tagName, attribs) => {
+      for (const name of Object.keys(attribs)) {
+        if (/^on/i.test(name) || (/href$/i.test(name) && !attribs[name].startsWith('#'))) delete attribs[name];
+      }
+      return { tagName, attribs };
     },
   },
 });
@@ -122,7 +141,8 @@ function parsePoint(source, file) {
   };
 }
 
-async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams }) {
+async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter }) {
+  const inline = [];
   const badges = point.badges ? `  badges: ${point.badges}\n` : '';
   const source = `---\nvisual:\n  lang: ${lang}\n${badges}---\n${point.body}`;
   const tokens = md.parse(withoutFrontmatter(transform(source)), {});
@@ -133,10 +153,11 @@ async function renderBody(point, path, { root, dependencies, mermaid, routes, la
       try {
         const key = kind + '\n' + token.content;
         const svg = diagrams.get(key) ?? cached.get(key) ??
-          (kind === 'mermaid' ? await mermaid.render(token.content) : await renderChart(token.content));
+          cleanSvg(kind === 'mermaid' ? await mermaid.render(token.content) : await renderChart(token.content));
         diagrams.set(key, svg);
+        inline.push(scopeIds(kind === 'mermaid' ? `<div class="mermaid">${svg}</div>` : svg, `d${++counter.value}-`));
         token.type = 'html_block';
-        token.content = `<figure class="viewer-graph"><img alt="${label}" src="${dataImage('image/svg+xml', svg)}"></figure>`;
+        token.content = `<div data-vm-diagram="${inline.length - 1}" role="img" aria-label="${label}"></div>`;
       } catch (error) {
         token.type = 'html_block';
         token.content = `<p class="viewer-render-error">${label}: ${escapeHtml(error.message)}</p><pre>${escapeHtml(token.content)}</pre>`;
@@ -165,7 +186,9 @@ async function renderBody(point, path, { root, dependencies, mermaid, routes, la
       }
     }
   }
-  return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id));
+  return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id))
+    .replace(/<div data-vm-diagram="(\d+)" role="img" aria-label="([^"]*)"><\/div>/g,
+      (_, index, label) => `<figure class="viewer-graph" role="img" aria-label="${label}">${inline[index]}</figure>`);
 }
 
 export async function loadCanvas(file, { workspace = dirname(file), cached = new Map() } = {}) {
@@ -192,11 +215,12 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
 
   const mermaid = createMermaidRenderer();
   const diagrams = new Map();
+  const counter = { value: 0 };
   let internal = isInternal(visual);
   try {
     for (const group of groups) {
       for (const point of group.points) {
-        point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams });
+        point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter });
         delete point.body;
         internal ||= point.internal;
         point.status = statusLabel(point.workflow, lang);

@@ -14,8 +14,8 @@ dark.addEventListener('change', setTheme);
 try {
   const data = JSON.parse(source.textContent);
   createRoot(document.getElementById('app')).render(<App initial={data} />);
-  // The static reading view stays in the page for printing and as a fallback without JavaScript.
-  fallback.hidden = true;
+  // The static reading view is only the fallback without JavaScript; the app prints its own reading view.
+  fallback.remove();
 } catch (error) {
   const banner = document.getElementById('viewer-fallback-error');
   if (banner) {
