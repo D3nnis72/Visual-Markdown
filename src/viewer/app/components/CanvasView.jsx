@@ -104,7 +104,13 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
       found.push(ids.split(' ').filter(Boolean).map(decodeURIComponent));
       return `data-vm-points="${found.length - 1}"`;
     });
-    return { html: text, lists: found };
+    // The filters go where the points start: before the heading of the first list's section, or right
+    // before the list when no heading leads to it. Below the heading they would look like part of that section.
+    const first = text.search(/<div[^>]*data-vm-points=/);
+    if (first < 0) return { html: text, lists: found };
+    const heading = text.lastIndexOf('<h2', first);
+    const at = heading >= 0 ? heading : first;
+    return { html: text.slice(0, at) + '<div class="vm-controls" data-vm-controls></div>' + text.slice(at), lists: found };
   }, [data.html]);
   const points = useMemo(() => new Map(data.points.map(point => [point.id, point])), [data.points]);
   const placed = new Set(lists.flat());
@@ -145,12 +151,9 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
         className="vm-canvas-text"
         onAnchor={onAnchor}
         onFile={onFile}
-        renderSlot={(ids, index) => (
-          <>
-            {/* The filters sit where the points start, not above the intro text. */}
-            {index === 0 && <div className="mt-6 -mx-1">{controls}</div>}
-            <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />
-          </>
+        controls={<div className="mt-10 -mx-1">{controls}</div>}
+        renderSlot={ids => (
+          <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />
         )}
       />
       {rest.length > 0 && (
