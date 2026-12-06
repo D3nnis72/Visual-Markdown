@@ -8,6 +8,9 @@ export const copy = {
     reset: 'Zurücksetzen', empty: 'In dieser Auswahl gibt es keine Punkte.', allPoints: 'Alle Punkte',
     unavailable: 'Der Punkt ist nicht mehr in der Liste.', internal: 'Intern', contents: 'Inhalt',
     collapse: 'Gruppe einklappen', expand: 'Gruppe ausklappen', navigate: 'navigieren', open: 'öffnen',
+    pointsLabel: 'Punkte', topicsLabel: 'Themen', point: 'Punkt', updatedShort: 'Stand',
+    search: 'Punkte durchsuchen', searchPlaceholder: 'Punkt, Kennung oder Thema suchen …', noResults: 'Nichts gefunden.',
+    actions: 'Aktionen', points: 'Punkte', overview: 'Übersicht',
   },
   en: {
     all: 'All', reading: 'Reading view', workspace: 'Work view', source: 'Open source', export: 'Export HTML',
@@ -18,6 +21,9 @@ export const copy = {
     reset: 'Reset', empty: 'No points match this view.', allPoints: 'All points',
     unavailable: 'This point is no longer in the list.', internal: 'Internal', contents: 'Contents',
     collapse: 'Collapse group', expand: 'Expand group', navigate: 'navigate', open: 'open',
+    pointsLabel: 'points', topicsLabel: 'topics', point: 'Point', updatedShort: 'Updated',
+    search: 'Search points', searchPlaceholder: 'Search by title, ID or topic …', noResults: 'Nothing found.',
+    actions: 'Actions', points: 'Points', overview: 'Overview',
   },
 };
 

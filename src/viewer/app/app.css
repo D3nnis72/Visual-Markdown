@@ -16,9 +16,10 @@
   --subtle-foreground: #9b9fa7;
   --popover: #ffffff;
   --popover-foreground: #1c1d21;
-  --primary: #1d756b;
+  --primary: #b07d12;
   --primary-foreground: #ffffff;
-  --ring: #1d756b;
+  --ring: #d39b22;
+  --glow: rgba(240, 186, 74, 0.16);
   --st-todo: #8b8f98;
   --st-backlog: #a3a7ae;
   --st-in-progress: #d79b16;
@@ -29,29 +30,30 @@
   --st-duplicate: #9aa1ad;
 }
 body.vscode-dark {
-  --background: #101113;
-  --panel: #141518;
-  --group: #18191c;
-  --hover: #1c1d21;
-  --active: #232428;
-  --border: #222327;
-  --border-strong: #2e2f34;
-  --foreground: #e4e5e8;
-  --muted-foreground: #8b8e96;
-  --subtle-foreground: #5f626a;
-  --popover: #1b1c1f;
-  --popover-foreground: #e4e5e8;
-  --primary: #5cc4b0;
-  --primary-foreground: #0d2924;
-  --ring: #5cc4b0;
-  --st-todo: #9a9da5;
-  --st-backlog: #6f727a;
-  --st-in-progress: #f0bf4c;
-  --st-on-hold: #f0bf4c;
-  --st-review: #a593f2;
-  --st-done: #4cb782;
-  --st-canceled: #6f727a;
-  --st-duplicate: #6f727a;
+  --background: #0b0b0c;
+  --panel: #111113;
+  --group: #141416;
+  --hover: #18181b;
+  --active: #1c1c1f;
+  --border: #1e1e21;
+  --border-strong: #2b2b2f;
+  --foreground: #ececee;
+  --muted-foreground: #8d8d94;
+  --subtle-foreground: #5c5c63;
+  --popover: #131315;
+  --popover-foreground: #ececee;
+  --primary: #f0c454;
+  --primary-foreground: #1d1606;
+  --ring: #f0c454;
+  --glow: rgba(240, 186, 74, 0.13);
+  --st-todo: #9a9aa1;
+  --st-backlog: #66666d;
+  --st-in-progress: #f0c454;
+  --st-on-hold: #f0c454;
+  --st-review: #a99cf3;
+  --st-done: #5cc08c;
+  --st-canceled: #66666d;
+  --st-duplicate: #66666d;
 }
 
 @theme inline {
@@ -70,6 +72,7 @@ body.vscode-dark {
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
   --font-sans: "Inter Variable", Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -79,6 +82,10 @@ body.vscode-dark {
   button { cursor: default; }
   ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
 }
+
+/* Warm light from the top edge, like a lamp over the desk. */
+.vm-glow { background-image: radial-gradient(1100px 420px at 50% -220px, var(--glow), transparent 72%); }
+.vm-glow > main { background: transparent; }
 
 /* Status shapes come from the steps schema; the check and cross marks are cut out of the filled circle. */
 .vm-status-icon .vm-status-mark { stroke: var(--background); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }

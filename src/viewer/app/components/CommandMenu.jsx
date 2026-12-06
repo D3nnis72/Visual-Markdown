@@ -1,0 +1,33 @@
+import { BookOpen, Download, LayoutList } from 'lucide-react';
+import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command.jsx';
+import { StatusIcon } from './StatusIcon.jsx';
+
+export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onList, onReading, onExport }) {
+  const run = action => () => {
+    onOpenChange(false);
+    action();
+  };
+  return (
+    <CommandDialog open={open} onOpenChange={onOpenChange} label={t.search}>
+      <CommandInput placeholder={t.searchPlaceholder} />
+      <CommandList>
+        <CommandEmpty>{t.noResults}</CommandEmpty>
+        <CommandGroup heading={t.points}>
+          {data.points.map(point => (
+            <CommandItem key={point.id} value={`${point.id} ${point.title} ${point.topic} ${point.status}`} onSelect={run(() => onOpenPoint(point.id))}>
+              <StatusIcon workflow={point.workflow} />
+              <span className="w-[84px] shrink-0 font-mono text-[12px] text-subtle-foreground">{point.id.toUpperCase()}</span>
+              <span className="min-w-0 flex-1 truncate">{point.title}</span>
+              <span className="truncate text-xs text-muted-foreground">{point.topic}</span>
+            </CommandItem>
+          ))}
+        </CommandGroup>
+        <CommandGroup heading={t.actions}>
+          <CommandItem value={t.overview} onSelect={run(onList)}><LayoutList className="size-4 text-muted-foreground" />{t.overview}</CommandItem>
+          <CommandItem value={t.reading} onSelect={run(onReading)}><BookOpen className="size-4 text-muted-foreground" />{t.reading}</CommandItem>
+          {onExport && <CommandItem value={t.export} onSelect={run(onExport)}><Download className="size-4 text-muted-foreground" />{t.export}</CommandItem>}
+        </CommandGroup>
+      </CommandList>
+    </CommandDialog>
+  );
+}

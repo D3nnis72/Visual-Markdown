@@ -1,7 +1,8 @@
-import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Download, FileCode2, LayoutList, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Download, FileCode2, LayoutList, Search, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { CommandMenu } from './components/CommandMenu.jsx';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
@@ -20,10 +21,6 @@ const page = {
 
 const typing = target => target?.closest?.('input, textarea, select, [contenteditable="true"], [role="listbox"], [role="dialog"]');
 
-function Mark() {
-  return <span aria-hidden="true" className="size-4 shrink-0 rounded-[5px] border-[1.5px] border-primary bg-[linear-gradient(135deg,transparent_46%,var(--primary)_46%,var(--primary)_54%,transparent_54%)]" />;
-}
-
 export function App({ initial }) {
   const [data, setData] = useState(initial);
   const t = copy[data.lang] ?? copy.de;
@@ -33,6 +30,7 @@ export function App({ initial }) {
   const [selected, setSelected] = useState(null);
   const [notice, setNotice] = useState('');
   const [printing, setPrinting] = useState(false);
+  const [menu, setMenu] = useState(false);
   const scrollRef = useRef(null);
   const listScroll = useRef(view.listScroll ?? 0);
 
@@ -122,8 +120,18 @@ export function App({ initial }) {
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setMenu(open => !open);
+        return;
+      }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
       const key = event.key;
+      if (key === '/') {
+        event.preventDefault();
+        setMenu(true);
+        return;
+      }
       if (route.view === 'point') {
         if (key === 'Escape') go({ view: 'list' });
         else if (key === 'ArrowDown' || key === 'j') step(1);
@@ -151,33 +159,45 @@ export function App({ initial }) {
     <MotionConfig reducedMotion="user">
       <TooltipProvider>
         {printing && <div className="vm-print vm-app"><ReadingView data={data} t={t} onOpenPoint={openPoint} /></div>}
-        <div className="vm-app vm-screen flex h-dvh flex-col bg-background text-foreground antialiased">
-          <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4">
-            <div className="flex min-w-0 items-center gap-2 text-[13px]">
-              {point ? (
-                <nav id="breadcrumb" className="flex min-w-0 items-center gap-1.5" aria-label={t.back}>
-                  <button type="button" id="back" onClick={() => go({ view: 'list' })} className="flex min-w-0 items-center gap-2 rounded-md px-1 py-0.5 text-muted-foreground transition-colors hover:text-foreground">
-                    <Mark /><span className="truncate">{data.title}</span>
-                  </button>
-                  <ChevronRight className="size-3.5 shrink-0 text-subtle-foreground" />
-                  <span id="point-id" aria-current="page" className="shrink-0 font-medium tabular-nums">{point.id.toUpperCase()}</span>
-                </nav>
+        <div className="vm-app vm-screen vm-glow flex h-dvh flex-col bg-background text-foreground antialiased">
+          <header className="relative z-20 grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-4">
+            <nav id="breadcrumb" aria-label={t.back} className="flex min-w-0 items-center gap-1.5 text-[13px]">
+              {point || reading ? (
+                <button type="button" id="back" onClick={() => go({ view: 'list' }, point ? 'back' : 'fade')} className="truncate text-muted-foreground transition-colors hover:text-foreground">
+                  {data.title}
+                </button>
               ) : (
-                <div className="flex min-w-0 items-center gap-2">
-                  <Mark /><span id="canvas-title" className="truncate font-medium">{data.title}</span>
-                  {data.internal && <span className="rounded border border-border px-1.5 text-[11px] text-muted-foreground">{t.internal}</span>}
-                </div>
+                <span id="canvas-title" className="truncate font-medium text-foreground">{data.title}</span>
               )}
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
+              {point && <>
+                <span className="text-subtle-foreground">/</span>
+                <span id="point-id" aria-current="page" className="shrink-0 font-mono text-[12px] text-foreground">{point.id.toUpperCase()}</span>
+              </>}
+              {reading && <>
+                <span className="text-subtle-foreground">/</span>
+                <span aria-current="page" className="shrink-0 text-foreground">{t.reading}</span>
+              </>}
+              {data.internal && <span className="ml-1 rounded-full border border-border px-2 text-[11px] text-muted-foreground">{t.internal}</span>}
+            </nav>
+            <button
+              type="button"
+              id="search"
+              onClick={() => setMenu(true)}
+              className="flex h-8 w-[min(420px,36vw)] items-center gap-2.5 rounded-lg border border-border bg-panel/80 px-3 text-[13px] text-subtle-foreground transition-colors hover:border-border-strong hover:text-muted-foreground max-sm:w-8 max-sm:justify-center max-sm:px-0"
+            >
+              <Search className="size-3.5 shrink-0" />
+              <span className="flex-1 text-left max-sm:hidden">{t.search}</span>
+              <Kbd className="max-sm:hidden">⌘K</Kbd>
+            </button>
+            <div className="flex items-center justify-end gap-1">
               {point && visible.length > 1 && position >= 0 && (
                 <div id="point-nav" className="mr-1 flex items-center gap-0.5">
-                  <span className="mr-1.5 text-xs text-muted-foreground tabular-nums">{position + 1} / {visible.length}</span>
+                  <span className="mr-1.5 font-mono text-[11px] text-subtle-foreground">{position + 1}/{visible.length}</span>
                   <Tooltip content={t.previous} shortcut="↑">
-                    <Button size="icon" variant="outline" aria-label={t.previous} disabled={position <= 0} onClick={() => step(-1)}><ChevronUp /></Button>
+                    <Button size="icon" aria-label={t.previous} disabled={position <= 0} onClick={() => step(-1)}><ChevronUp /></Button>
                   </Tooltip>
                   <Tooltip content={t.next} shortcut="↓">
-                    <Button size="icon" variant="outline" aria-label={t.next} disabled={position >= visible.length - 1} onClick={() => step(1)}><ChevronDown /></Button>
+                    <Button size="icon" aria-label={t.next} disabled={position >= visible.length - 1} onClick={() => step(1)}><ChevronDown /></Button>
                   </Tooltip>
                 </div>
               )}
@@ -199,6 +219,11 @@ export function App({ initial }) {
               )}
             </div>
           </header>
+          <CommandMenu
+            open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint}
+            onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}
+            onExport={editor ? () => editor.postMessage({ type: 'export' }) : null}
+          />
           <AnimatePresence>
             {notice && (
               <motion.div
@@ -234,7 +259,7 @@ export function App({ initial }) {
             </AnimatePresence>
           </main>
           {route.view === 'list' && (
-            <footer className="pointer-events-none fixed right-4 bottom-3 hidden items-center gap-1.5 text-[11px] text-subtle-foreground md:flex">
+            <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground md:flex">
               <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
             </footer>
           )}
