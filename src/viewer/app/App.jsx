@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CanvasView } from './components/CanvasView.jsx';
 import { CommandMenu } from './components/CommandMenu.jsx';
-import { OverviewHeader } from './components/Overview.jsx';
+import { OverviewControls, OverviewHeader } from './components/Overview.jsx';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
@@ -318,7 +318,8 @@ export function App({ initial }) {
                     selected={selected} setSelected={setSelected} onOpen={openPoint} onMove={editor ? move : null}
                     onAnchor={openAnchor} onFile={openFile}
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
-                    header={<OverviewHeader data={data} t={t} view={view} update={update} />}
+                    header={<OverviewHeader data={data} t={t} view={view} update={update} controls={false} />}
+                    controls={<OverviewControls data={data} t={t} view={view} update={update} />}
                   />
                   )}
                   </motion.div>

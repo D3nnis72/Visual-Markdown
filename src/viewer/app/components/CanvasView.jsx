@@ -92,7 +92,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -145,12 +145,17 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
         className="vm-canvas-text"
         onAnchor={onAnchor}
         onFile={onFile}
-        renderSlot={ids => (
-          <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />
+        renderSlot={(ids, index) => (
+          <>
+            {/* The filters sit where the points start, not above the intro text. */}
+            {index === 0 && <div className="mt-6 -mx-1">{controls}</div>}
+            <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />
+          </>
         )}
       />
       {rest.length > 0 && (
         <>
+          {!lists.length && <div className="mt-8 -mx-1">{controls}</div>}
           <h2 className="mt-10 mb-2 text-[11px] font-medium tracking-[0.08em] text-subtle-foreground uppercase">{t.morePoints}</h2>
           <PointRows ids={rest} {...rowProps} selectedId={selected} />
         </>

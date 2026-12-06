@@ -32,8 +32,22 @@ function LayoutSwitch({ t, layout, onChange }) {
   );
 }
 
-/** Title, counts and the controls both overview layouts share. */
-export function OverviewHeader({ data, t, view, update }) {
+/** Filter tabs, layout switch and display options. The canvas puts them right above its first point list. */
+export function OverviewControls({ data, t, view, update, className }) {
+  if (!data.points.length) return null;
+  return (
+    <div className={cn('flex items-center justify-between gap-2 px-1', className)}>
+      <Tabs data={data} t={t} filter={view.filter} onFilter={filter => update({ filter })} />
+      <div className="flex shrink-0 items-center gap-2">
+        <LayoutSwitch t={t} layout={view.layout} onChange={layout => update({ layout })} />
+        <DisplayOptions t={t} view={view} update={update} />
+      </div>
+    </div>
+  );
+}
+
+/** Title and counts, with the controls below unless the layout places them itself. */
+export function OverviewHeader({ data, t, view, update, controls = true }) {
   const topics = new Set(data.points.map(point => point.topic)).size;
   const sections = (data.sections ?? []).filter(section => section.level === 2).length;
   // A free document without points is read, not worked through: no filters or layouts.
@@ -50,13 +64,7 @@ export function OverviewHeader({ data, t, view, update }) {
             : <><span className="font-mono">{data.points.length}</span> {data.points.every(point => point.kind === 'step') ? t.stepsLabel : t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}</>}
         </p>
       </div>
-      {!free && <div className="mb-8 flex items-center justify-between gap-2 px-1">
-        <Tabs data={data} t={t} filter={view.filter} onFilter={filter => update({ filter })} />
-        <div className="flex shrink-0 items-center gap-2">
-          <LayoutSwitch t={t} layout={view.layout} onChange={layout => update({ layout })} />
-          <DisplayOptions t={t} view={view} update={update} />
-        </div>
-      </div>}
+      {controls && <OverviewControls data={data} t={t} view={view} update={update} className="mb-8" />}
     </>
   );
 }
