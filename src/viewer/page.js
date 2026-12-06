@@ -29,6 +29,7 @@ export function canvasContent(canvas) {
     internal: Boolean(canvas.internal),
     topics: canvas.groups.map(group => group.title),
     html: canvas.html ?? '',
+    sections: canvas.sections ?? [],
     status: canvas.visual?.status ?? null,
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(canvas.visual?.['as-of'] ?? '') ? canvas.visual['as-of'] : null,
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),

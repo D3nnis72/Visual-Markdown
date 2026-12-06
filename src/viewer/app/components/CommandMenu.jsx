@@ -1,8 +1,8 @@
-import { BookOpen, Download, LayoutList } from 'lucide-react';
+import { BookOpen, Download, Hash, LayoutList } from 'lucide-react';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
 
-export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onList, onReading, onExport }) {
+export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onSection, onList, onReading, onExport }) {
   const run = action => () => {
     onOpenChange(false);
     action();
@@ -12,7 +12,7 @@ export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onList, 
       <CommandInput placeholder={t.searchPlaceholder} />
       <CommandList>
         <CommandEmpty>{t.noResults}</CommandEmpty>
-        <CommandGroup heading={t.points}>
+        {data.points.length > 0 && <CommandGroup heading={t.points}>
           {data.points.map(point => (
             <CommandItem key={point.id} value={`${point.id} ${point.title} ${point.topic} ${point.status}`} onSelect={run(() => onOpenPoint(point.id))}>
               <StatusIcon workflow={point.workflow} />
@@ -21,7 +21,17 @@ export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onList, 
               <span className="truncate text-xs text-muted-foreground">{point.topic}</span>
             </CommandItem>
           ))}
-        </CommandGroup>
+        </CommandGroup>}
+        {(data.sections ?? []).length > 0 && (
+          <CommandGroup heading={t.sections}>
+            {data.sections.map(section => (
+              <CommandItem key={section.id} value={`abschnitt ${section.title} ${section.id}`} onSelect={run(() => onSection(section.id))}>
+                <Hash className="size-3.5 text-subtle-foreground" />
+                <span className={section.level === 3 ? 'pl-4 text-muted-foreground' : ''}>{section.title}</span>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        )}
         <CommandGroup heading={t.actions}>
           <CommandItem value={t.overview} onSelect={run(onList)}><LayoutList className="size-4 text-muted-foreground" />{t.overview}</CommandItem>
           <CommandItem value={t.reading} onSelect={run(onReading)}><BookOpen className="size-4 text-muted-foreground" />{t.reading}</CommandItem>

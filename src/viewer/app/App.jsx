@@ -66,10 +66,14 @@ export function App({ initial }) {
   // A section anchor from a point page: back to the canvas text, then scroll there once it is rendered.
   const pendingAnchor = useRef(null);
   const openAnchor = useCallback(id => {
+    if (route.view === 'list' && view.layout === 'canvas') {
+      document.querySelector(`#canvas [id$="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      return;
+    }
     pendingAnchor.current = id;
     update({ layout: 'canvas' });
     go({ view: 'list' }, 'back');
-  }, [go, update]);
+  }, [go, update, route.view, view.layout]);
   useEffect(() => {
     if (route.view !== 'list' || !pendingAnchor.current) return undefined;
     const id = pendingAnchor.current;
@@ -233,7 +237,7 @@ export function App({ initial }) {
               className="flex h-8 w-[min(420px,36vw)] items-center gap-2.5 rounded-lg border border-border bg-panel/80 px-3 text-[13px] text-subtle-foreground transition-colors hover:border-border-strong hover:text-muted-foreground max-sm:w-8 max-sm:justify-center max-sm:px-0"
             >
               <Search className="size-3.5 shrink-0" />
-              <span className="flex-1 text-left max-sm:hidden">{t.search}</span>
+              <span className="flex-1 text-left max-sm:hidden">{data.points.length ? t.search : t.searchDocument}</span>
               <Kbd className="max-sm:hidden">⌘K</Kbd>
             </button>
             <div className="flex items-center justify-end gap-1">
@@ -271,7 +275,7 @@ export function App({ initial }) {
             </div>
           </header>
           <CommandMenu
-            open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint}
+            open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint} onSection={openAnchor}
             onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}
             onExport={editor ? () => editor.postMessage({ type: 'export' }) : null}
           />
@@ -301,7 +305,7 @@ export function App({ initial }) {
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />
                 ) : (
                   <motion.div key={view.layout} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease }}>
-                  {view.layout === 'list' ? (
+                  {view.layout === 'list' && data.points.length > 0 ? (
                   <ListView
                     data={data} t={t} lang={data.lang} view={view} update={update} groups={groups}
                     selected={selected} setSelected={setSelected} onOpen={openPoint}
@@ -322,7 +326,7 @@ export function App({ initial }) {
               </motion.div>
             </AnimatePresence>
           </main>
-          {route.view === 'list' && (
+          {route.view === 'list' && data.points.length > 0 && (
             <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground 2xl:flex">
               <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
               {editor && view.layout === 'canvas' && <><Kbd className="ml-2">⌥</Kbd><Kbd>↑</Kbd><Kbd>↓</Kbd> <span>{t.move}</span></>}

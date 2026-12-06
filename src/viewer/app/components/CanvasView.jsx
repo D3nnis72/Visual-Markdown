@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
+import { Outline } from './Outline.jsx';
 import { PriorityIcon } from './PointView.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
@@ -137,6 +138,7 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
   return (
     <div id="canvas" className="mx-auto w-full max-w-[860px] px-4 pt-10 pb-24 sm:px-8">
       {header}
+      <Outline sections={data.sections ?? []} t={t} scrollRef={scrollRef} onSection={onAnchor} />
       <Prose
         html={html}
         onOpenPoint={onOpen}

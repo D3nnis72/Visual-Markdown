@@ -95,7 +95,7 @@ test('canvas text stays around the point lists, which become live list slots', a
   await writeFile(join(root, 'two.md'), '# Zweiter\n\nB.\n');
   const model = await loadCanvas(canvas);
   assert.doesNotMatch(model.html, /<h1>/);
-  assert.match(model.html, /<p>Einleitung vor allem\.<\/p>[\s\S]*<h2>Pakete<\/h2>\s*<p>Frage zum Thema\.<\/p>\s*<div class="vm-points" data-vm-points="one two"><\/div>/);
+  assert.match(model.html, /<p>Einleitung vor allem\.<\/p>[\s\S]*<h2 id="punkt-canvas--abschnitt-1">Pakete<\/h2>\s*<p>Frage zum Thema\.<\/p>\s*<div class="vm-points" data-vm-points="one two"><\/div>/);
   assert.match(model.html, /<a href="#punkt-one" data-point="one">Verweis<\/a>/);
   assert.match(model.html, /<li>Normale Liste<\/li>/);
   const html = await renderPage(model);
@@ -130,4 +130,17 @@ test('a normal Visual Markdown document opens with its steps as points', async t
   assert.match(model.html, /data-vm-points="lesen senden" data-vm-kind="steps"/);
   assert.doesNotMatch(model.html, /vm-steps-head/);
   assert.match(model.html, /id="punkt-canvas--savings"/);
+  assert.deepEqual(model.sections.map(section => [section.level, section.title]), [[2, 'Nächste Schritte'], [2, 'Savings']]);
+});
+
+test('a free document lists its sections and keeps wide tables scrollable', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'tickets.md');
+  await writeFile(file, '# Tickets\n\n## Overview {#overview}\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n## Ticket A\n\n### Problem\n\nText & more.\n');
+  const model = await loadCanvas(file);
+  assert.equal(model.groups.length, 0);
+  assert.deepEqual(model.sections.map(section => [section.level, section.title]), [[2, 'Overview'], [2, 'Ticket A'], [3, 'Problem']]);
+  assert.match(model.html, /<h2 id="punkt-canvas--abschnitt-2">Ticket A<\/h2>/);
+  assert.match(model.html, /<div class="vm-table-wrap"><table>[\s\S]*<\/table><\/div>/);
 });

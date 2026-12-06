@@ -35,6 +35,9 @@ function LayoutSwitch({ t, layout, onChange }) {
 /** Title, counts and the controls both overview layouts share. */
 export function OverviewHeader({ data, t, view, update }) {
   const topics = new Set(data.points.map(point => point.topic)).size;
+  const sections = (data.sections ?? []).filter(section => section.level === 2).length;
+  // A free document without points is read, not worked through: no filters or layouts.
+  const free = !data.points.length;
   return (
     <>
       <div className="mb-6 px-3">
@@ -42,16 +45,18 @@ export function OverviewHeader({ data, t, view, update }) {
         <p className="mt-1.5 text-[13px] text-muted-foreground">
           {data.status && <span className="text-foreground/80">{data.status} · </span>}
           {data.asOf && <span>{t.asOf} <span className="font-mono">{formatDate(data.asOf, data.lang)}</span> · </span>}
-          <span className="font-mono">{data.points.length}</span> {data.points.every(point => point.kind === 'step') && data.points.length ? t.stepsLabel : t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}
+          {free
+            ? <><span className="font-mono">{sections}</span> {t.sectionsLabel}</>
+            : <><span className="font-mono">{data.points.length}</span> {data.points.every(point => point.kind === 'step') ? t.stepsLabel : t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}</>}
         </p>
       </div>
-      <div className="mb-8 flex items-center justify-between gap-2 px-1">
+      {!free && <div className="mb-8 flex items-center justify-between gap-2 px-1">
         <Tabs data={data} t={t} filter={view.filter} onFilter={filter => update({ filter })} />
         <div className="flex shrink-0 items-center gap-2">
           <LayoutSwitch t={t} layout={view.layout} onChange={layout => update({ layout })} />
           <DisplayOptions t={t} view={view} update={update} />
         </div>
-      </div>
+      </div>}
     </>
   );
 }

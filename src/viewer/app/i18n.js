@@ -12,7 +12,7 @@ export const copy = {
     search: 'Punkte durchsuchen', searchPlaceholder: 'Punkt, Kennung oder Thema suchen …', noResults: 'Nichts gefunden.',
     actions: 'Aktionen', points: 'Punkte', overview: 'Übersicht',
     layoutCanvas: 'Canvas', layoutList: 'Liste', close: 'Schließen', emptyList: 'Keine Punkte in dieser Auswahl.', morePoints: 'Weitere Punkte',
-    move: 'verschieben', changeStatus: 'Status ändern', stepsLabel: 'Schritte', asOf: 'Stand',
+    move: 'verschieben', changeStatus: 'Status ändern', stepsLabel: 'Schritte', asOf: 'Stand', sectionsLabel: 'Abschnitte', sections: 'Abschnitte', searchDocument: 'Durchsuchen',
     priority_P1: 'Dringend', priority_P2: 'Wichtig', priority_P3: 'Später',
   },
   en: {
@@ -28,7 +28,7 @@ export const copy = {
     search: 'Search points', searchPlaceholder: 'Search by title, ID or topic …', noResults: 'Nothing found.',
     actions: 'Actions', points: 'Points', overview: 'Overview',
     layoutCanvas: 'Canvas', layoutList: 'List', close: 'Close', emptyList: 'No points in this view.', morePoints: 'More points',
-    move: 'move', changeStatus: 'Change status', stepsLabel: 'steps', asOf: 'As of',
+    move: 'move', changeStatus: 'Change status', stepsLabel: 'steps', asOf: 'As of', sectionsLabel: 'sections', sections: 'Sections', searchDocument: 'Search',
     priority_P1: 'Urgent', priority_P2: 'High', priority_P3: 'Later',
   },
 };

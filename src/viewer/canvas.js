@@ -225,7 +225,27 @@ async function renderBody(point, path, { root, dependencies, mermaid, routes, la
   }
   return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id))
     .replace(/<div data-vm-diagram="(\d+)" role="img" aria-label="([^"]*)"><\/div>/g,
-      (_, index, label) => `<figure class="viewer-graph" role="img" aria-label="${label}">${inline[index]}</figure>`);
+      (_, index, label) => `<figure class="viewer-graph" role="img" aria-label="${label}">${inline[index]}</figure>`)
+    // Wide tables scroll sideways instead of breaking words and numbers inside narrow cells.
+    .replace(/<table(\s[^>]*)?>/g, '<div class="vm-table-wrap"><table$1>').replace(/<\/table>/g, '</table></div>');
+}
+
+const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+const plain = html => html.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39);/g, (_, name) => entities[name]).trim();
+
+/** Gives every second and third level heading of the canvas text an id and lists them for the outline and search. */
+function outline(html) {
+  const sections = [];
+  const text = html.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (match, level, attributes, content) => {
+    let id = /\sid="([^"]+)"/.exec(attributes)?.[1];
+    if (!id) {
+      id = `punkt-canvas--abschnitt-${sections.length + 1}`;
+      attributes += ` id="${id}"`;
+    }
+    sections.push({ id, level: Number(level), title: plain(content) });
+    return `<h${level}${attributes}>${content}</h${level}>`;
+  });
+  return { html: text, sections };
 }
 
 /**
@@ -264,6 +284,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   const counter = { value: 0 };
   let internal = isInternal(visual);
   let html = '';
+  let sections = [];
   try {
     for (const group of groups) {
       for (const point of group.points) {
@@ -282,11 +303,11 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
     }
     // The canvas text itself, without its title: intro, notes, cards and diagrams around the point lists.
     const body = withoutFrontmatter(input).replace(/^\s*# [^\n]*\n?/, '');
-    html = await renderBody({ id: 'canvas', body, badges: visual?.badges }, canvas, {
+    ({ html, sections } = outline(await renderBody({ id: 'canvas', body, badges: visual?.badges }, canvas, {
       root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists: true,
-    });
+    })));
   } finally {
     await mermaid.close();
   }
-  return { title, groups, lang, dependencies, internal, visual, diagrams, html, index };
+  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, index };
 }
