@@ -485,7 +485,7 @@ flowchart LR
     G --> Z(( )):::dot
 ```
 
-Code, Modellschritt, Mensch, Entscheidung und Ablage haben je eine eigene Farbe, die Legende darunter setzt der Renderer selbst. Blau ist der hervorgehobene Schritt, Grün, Gelb und Rot sind Ergebnisse, die Punkte Start und Ende. Diese Klassen bedeuten je nach Diagramm etwas anderes und stehen deshalb nicht in der Legende.
+Code, Modellschritt, Mensch, Entscheidung und Ablage haben je eine eigene Farbe, die Legende darunter setzt der Renderer selbst. Bernstein ist der hervorgehobene Schritt, Grün, Gelb und Rot sind Ergebnisse, die Punkte Start und Ende. Diese Klassen bedeuten je nach Diagramm etwas anderes und stehen deshalb nicht in der Legende.
 
 ### Ablauf mit Notizen {#flow updated=2026-11-20}
 

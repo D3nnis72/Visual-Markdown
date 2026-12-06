@@ -1,27 +1,118 @@
-/* Notion-Look für Markdown Preview Enhanced */
+/* Visual Markdown: ein gemeinsamer Satz Farben und Schriften für die MPE-Vorschau, den Canvas-Viewer und den HTML-Export.
+   Hell als Standard, dunkel sobald VS Code (oder der Export nach dem System) vscode-dark an den body setzt. */
+:root {
+  --vm-page: #fcfcfd;
+  --vm-surface: #ffffff;
+  --vm-subtle: #f3f3f5;
+  --vm-hover: #efeff2;
+  --vm-active: #e9e9ed;
+  --vm-border: #e7e7eb;
+  --vm-border-strong: #d9dadf;
+  --vm-text: #1c1d21;
+  --vm-muted: #6b6f78;
+  --vm-faint: #9b9fa7;
+  --vm-accent: #b07d12;
+  --vm-on-accent: #ffffff;
+  --vm-success: #2a8f5e;
+  --vm-warning: #a5690c;
+  --vm-danger: #c8463d;
+  --vm-info: #6a52c6;
+  --vm-self: #2f6fd0;
+  --vm-delegated: #7b55d6;
+  --vm-p1: #c4620f;
+  --vm-p2: #2f73a8;
+  --vm-kind-code: #3f6fbf;
+  --vm-kind-llm: #a8701f;
+  --vm-kind-human: #3d8650;
+  --vm-kind-gate: #6f5fb0;
+  --vm-kind-store: #6b6f78;
+  /* Zustände der Arbeitsliste, gleiche Farben in steps und im Viewer. */
+  --vm-st-todo: #8b8f98;
+  --vm-st-backlog: #a3a7ae;
+  --vm-st-in-progress: #d79b16;
+  --vm-st-on-hold: #d79b16;
+  --vm-st-review: #7b61d9;
+  --vm-st-done: #2f9e68;
+  --vm-st-canceled: #9aa1ad;
+  --vm-st-duplicate: #9aa1ad;
+  --vm-sans: "Inter Variable", Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --vm-mono: "JetBrains Mono", "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
+}
+body.vscode-dark {
+  --vm-page: #0b0b0c;
+  --vm-surface: #111113;
+  --vm-subtle: #17171a;
+  --vm-hover: #1a1a1d;
+  --vm-active: #1f1f23;
+  --vm-border: #1f1f23;
+  --vm-border-strong: #2c2c31;
+  --vm-text: #ececee;
+  --vm-muted: #8d8d94;
+  --vm-faint: #5f5f66;
+  --vm-accent: #f0c454;
+  --vm-on-accent: #1d1606;
+  --vm-success: #5cc08c;
+  --vm-warning: #eab354;
+  --vm-danger: #f0736b;
+  --vm-info: #a99cf3;
+  --vm-self: #7fa8f5;
+  --vm-delegated: #c0a2ff;
+  --vm-p1: #f0a35e;
+  --vm-p2: #7fb6e6;
+  --vm-kind-code: #7aa2e6;
+  --vm-kind-llm: #d9a25a;
+  --vm-kind-human: #5fb585;
+  --vm-kind-gate: #a596e0;
+  --vm-kind-store: #8d8d94;
+  --vm-st-todo: #9a9aa1;
+  --vm-st-backlog: #66666d;
+  --vm-st-in-progress: #f0c454;
+  --vm-st-on-hold: #f0c454;
+  --vm-st-review: #a99cf3;
+  --vm-st-done: #5cc08c;
+  --vm-st-canceled: #66666d;
+  --vm-st-duplicate: #66666d;
+}
+/* Abgeleitete Werte stehen auf beiden Ebenen, damit sie mit den dunklen Grundfarben neu berechnet werden. */
+:root, body {
+  --vm-success-fill: color-mix(in srgb, var(--vm-success) 13%, transparent);
+  --vm-warning-fill: color-mix(in srgb, var(--vm-warning) 14%, transparent);
+  --vm-danger-fill: color-mix(in srgb, var(--vm-danger) 13%, transparent);
+  --vm-info-fill: color-mix(in srgb, var(--vm-info) 15%, transparent);
+  --vm-accent-fill: color-mix(in srgb, var(--vm-accent) 15%, transparent);
+  --vm-p1-fill: color-mix(in srgb, var(--vm-p1) 14%, transparent);
+  --vm-p2-fill: color-mix(in srgb, var(--vm-p2) 14%, transparent);
+}
 
 .markdown-preview.markdown-preview {
-  --m-warn-fill: #fdf3dc;
-  --m-warn-stroke: #d9a441;
-  --m-ok-fill: #e7f4ec;
-  --m-ok-stroke: #4caf78;
-  --m-bad-fill: #fbe9e7;
-  --m-bad-stroke: #e5645a;
+  /* Kurze Namen, die das Theme seit der Notion-Version benutzt. */
+  --text: var(--vm-text);
+  --muted: var(--vm-muted);
+  --border: var(--vm-border);
+  --link: var(--vm-text);
+  --m-warn-fill: color-mix(in srgb, var(--vm-warning) 14%, var(--vm-surface));
+  --m-warn-stroke: var(--vm-warning);
+  --m-ok-fill: color-mix(in srgb, var(--vm-success) 13%, var(--vm-surface));
+  --m-ok-stroke: var(--vm-success);
+  --m-bad-fill: color-mix(in srgb, var(--vm-danger) 13%, var(--vm-surface));
+  --m-bad-stroke: var(--vm-danger);
+  --vm-table-body: var(--vm-surface);
+  --vm-running: var(--vm-st-in-progress);
+  --vm-band-fill: var(--vm-success-fill);
+  --vm-band-stroke: var(--vm-success);
+  --vm-warn-fill: var(--vm-warning-fill);
+  --vm-error-fill: var(--vm-danger-fill);
+  --vm-error-stroke: var(--vm-danger);
+  --vm-bad-text: var(--vm-danger);
+  --vm-ring: color-mix(in srgb, var(--vm-accent) 70%, transparent);
 
-  --text: #37352f;
-  --muted: rgba(55, 53, 47, 0.65);
-  --border: rgba(55, 53, 47, 0.16);
-  --code-bg: rgba(135, 131, 120, 0.15);
-  --code-text: #eb5757;
-  --quote-border: #37352f;
-  --link: #37352f;
-  --callout-bg: #f1f1ef;
-
-  font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.6;
+  font-family: var(--vm-sans);
+  font-size: 15px;
+  line-height: 1.65;
   color: var(--text);
-  background: #ffffff;
+  background: var(--vm-page);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
 
   /* zentrierte Spalte wie in Notion */
   max-width: 900px;
@@ -38,10 +129,10 @@
     border: none;
     padding-bottom: 0;
   }
-  h1 { font-size: 2.5em; margin: 1.2em 0 0.4em; font-weight: 700; }
-  h2 { font-size: 1.875em; margin: 1.4em 0 0.3em; }
-  h3 { font-size: 1.5em; margin: 1em 0 0.3em; }
-  h4 { font-size: 1.25em; margin: 1em 0 0.2em; }
+  h1 { font-size: 2em; margin: 1.2em 0 0.4em; letter-spacing: -0.022em; }
+  h2 { font-size: 1.4em; margin: 2em 0 0.4em; letter-spacing: -0.015em; }
+  h3 { font-size: 1.15em; margin: 1.5em 0 0.3em; letter-spacing: -0.01em; }
+  h4 { font-size: 1em; margin: 1.2em 0 0.2em; }
   h5, h6 { font-size: 1em; margin: 1em 0 0.2em; }
 
   p { margin: 0.2em 0; padding: 3px 2px; }
@@ -50,7 +141,7 @@
   a {
     color: var(--link);
     text-decoration: none;
-    border-bottom: 0.05em solid rgba(55, 53, 47, 0.4);
+    border-bottom: 0.05em solid color-mix(in srgb, var(--vm-text) 35%, transparent);
   }
   /* Links im Text als Badge mit Link-Icon. */
   :where(p, li, td, blockquote, .vm-field-text, .vm-chart-foot, .vm-kpi) a:not(.vm-dep):not(.vm-section-link):not(.vm-xref):not(.vm-term):not(:has(img)) {
@@ -76,7 +167,7 @@
       -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6.5 9.5l3-3M7.25 4.25l.9-.9a2.6 2.6 0 0 1 3.7 3.7l-.9.9M8.75 11.75l-.9.9a2.6 2.6 0 0 1-3.7-3.7l.9-.9'/%3E%3C/svg%3E") center / contain no-repeat;
       mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6.5 9.5l3-3M7.25 4.25l.9-.9a2.6 2.6 0 0 1 3.7 3.7l-.9.9M8.75 11.75l-.9.9a2.6 2.6 0 0 1-3.7-3.7l.9-.9'/%3E%3C/svg%3E") center / contain no-repeat;
     }
-    &:hover { background: var(--vm-border); }
+    &:hover { background: var(--vm-active); }
   }
 
   /* Basis-Themes von MPE setzen für strong eine eigene Farbe.
@@ -90,12 +181,11 @@
 
   /* Zitate */
   blockquote {
-    border-left: 3px solid var(--quote-border);
+    border-left: 2px solid var(--vm-border-strong);
     background: transparent;
-    margin: 0.5em 0;
+    margin: 0.6em 0;
     padding: 0 14px;
-    font-size: 1.1em;
-    color: var(--text);
+    color: var(--vm-muted);
     p { padding: 3px 0; }
   }
 
@@ -117,16 +207,16 @@
      Die eigenen Gruppen und Zeilen der Schrittliste bleiben unabhängig. */
   details:is(:not([class]), .vm-toggle) {
     margin: 12px 0;
-    border: 1px solid var(--border);
+    border: 1px solid var(--vm-border);
     border-radius: 10px;
-    background: var(--vm-table-body, transparent);
+    background: var(--vm-surface);
     > summary {
       display: flex;
       align-items: flex-start;
       gap: 10px;
       padding: 11px 14px;
       border-radius: 9px;
-      background: var(--vm-subtle);
+      background: transparent;
       font-weight: 500;
       line-height: 1.5;
       overflow-wrap: anywhere;
@@ -144,8 +234,8 @@
         transform: rotate(45deg);
         transition: transform 150ms ease;
       }
-      &:hover { background: var(--vm-border); }
-      &:focus-visible { outline: 2px solid var(--vm-running); outline-offset: -2px; }
+      &:hover { background: var(--vm-hover); }
+      &:focus-visible { outline: 2px solid var(--vm-ring); outline-offset: -2px; }
     }
     &[open] > summary {
       border-radius: 9px 9px 0 0;
@@ -165,25 +255,28 @@
 
   /* Inline-Code */
   code {
-    font-family: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
-    font-size: 85%;
-    background: var(--code-bg);
-    color: var(--code-text);
-    padding: 0.2em 0.4em;
-    border-radius: 4px;
+    font-family: var(--vm-mono);
+    font-size: 0.84em;
+    background: var(--vm-subtle);
+    color: var(--text);
+    border: 1px solid var(--vm-border);
+    padding: 0.08em 0.38em;
+    border-radius: 5px;
   }
 
   /* Codeblöcke */
   pre {
-    background: #f7f6f3;
-    border: none;
-    border-radius: 4px;
-    padding: 32px 36px;
-    margin: 0.6em 0;
-    font-size: 85%;
-    line-height: 1.5;
+    background: var(--vm-surface);
+    border: 1px solid var(--vm-border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 0.8em 0;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
     code {
       background: none;
+      border: 0;
       color: var(--text);
       padding: 0;
       font-size: inherit;
@@ -198,16 +291,16 @@
     width: 100%;
     display: table;
     overflow: hidden;
-    font-size: 14px;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
     background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
-    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
   }
   th, td {
     border: 0;
     border-top: 1px solid var(--vm-border);
-    padding: 14px 16px;
+    padding: 11px 16px;
     text-align: left;
     vertical-align: top;
     line-height: 1.45;
@@ -221,11 +314,13 @@
   }
   th {
     border-top: 0;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    background: var(--vm-subtle);
-    font-size: 12px;
+    padding-top: 10px;
+    padding-bottom: 9px;
+    background: transparent;
+    font-size: 11px;
     font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--vm-muted);
     vertical-align: bottom;
   }
@@ -235,7 +330,7 @@
   /* Bilder */
   img {
     max-width: 100%;
-    border-radius: 4px;
+    border-radius: 8px;
     display: block;
     margin: 0.8em auto;
   }
@@ -243,14 +338,14 @@
   /* Task-Listen */
   input[type="checkbox"] { margin-right: 6px; transform: scale(1.15); }
 
-  mark { background: rgba(255, 212, 0, 0.3); padding: 0 2px; border-radius: 2px; }
+  mark { background: color-mix(in srgb, var(--vm-accent) 28%, transparent); color: inherit; padding: 0 2px; border-radius: 3px; }
   kbd {
-    background: #f7f6f3;
-    border: 1px solid var(--border);
-    border-bottom-width: 2px;
-    border-radius: 4px;
+    background: var(--vm-subtle);
+    border: 1px solid var(--vm-border-strong);
+    border-radius: 5px;
     padding: 1px 5px;
-    font-size: 85%;
+    font-family: var(--vm-mono);
+    font-size: 0.8em;
   }
 }
 
@@ -262,64 +357,27 @@ body.preview-container .markdown-preview.markdown-preview[data-for="preview"] {
 }
 
 /* Gleicher Hintergrund auch neben der begrenzten Seitenspalte. */
-body.preview-container { background: #ffffff; }
-body.preview-container.vscode-dark { background: #191919; }
-
-/* Dunkles Theme (wenn VS Code dunkel ist) */
-body.vscode-dark .markdown-preview.markdown-preview {
-  --m-warn-fill: #2c2412;
-  --m-warn-stroke: #b8863a;
-  --m-ok-fill: #12261b;
-  --m-ok-stroke: #3f9a68;
-  --m-bad-fill: #2d1a18;
-  --m-bad-stroke: #c9544b;
-
-  --text: rgba(255, 255, 255, 0.81);
-  --muted: rgba(255, 255, 255, 0.46);
-  --border: rgba(255, 255, 255, 0.13);
-  --code-bg: rgba(255, 255, 255, 0.08);
-  --code-text: #ff7369;
-  --quote-border: rgba(255, 255, 255, 0.81);
-  --link: rgba(255, 255, 255, 0.81);
-  background: #191919;
-  pre { background: #202020; }
-  kbd { background: #202020; }
-  a { border-bottom-color: rgba(255, 255, 255, 0.4); }
-}
+body.preview-container { background: var(--vm-page); }
 
 /* Schmale Fenster */
 @media (max-width: 700px) {
   .markdown-preview.markdown-preview { padding: 40px 24px 100px; }
 }
 
-/* Mermaid-Diagramme im Notion-Look */
+/* Mermaid-Diagramme: Knoten auf der Kartenfläche, Arten und Zustände als getönte Fläche mit farbigem Rand. */
 .markdown-preview.markdown-preview .mermaid {
-  --m-node: #ffffff;
-  --m-cluster: #f7f6f3;
-  --m-accent-fill: #eaf2ff;
-  --m-stroke: rgba(55, 53, 47, 0.28);
-  --m-line: rgba(55, 53, 47, 0.45);
-  --m-text: #37352f;
-  --m-bg: #ffffff;
-  --m-code-fill: #eaf2ff;   --m-code-stroke: #5b8bd6;
-  --m-llm-fill: #fdf1e3;    --m-llm-stroke: #d69a4a;
-  --m-human-fill: #e9f6ec;  --m-human-stroke: #4f9d62;
-  --m-gate-fill: #f1eefb;   --m-gate-stroke: #8a7bc2;
-  --m-store-fill: #f1f1ef;  --m-store-stroke: #8a8a8a;
-}
-body.vscode-dark .markdown-preview.markdown-preview .mermaid {
-  --m-node: #0d0d0d;
-  --m-cluster: #202020;
-  --m-accent-fill: #101b33;
-  --m-stroke: rgba(255, 255, 255, 0.24);
-  --m-line: rgba(255, 255, 255, 0.35);
-  --m-text: rgba(255, 255, 255, 0.81);
-  --m-bg: #191919;
-  --m-code-fill: #101b33;   --m-code-stroke: #4a78c2;
-  --m-llm-fill: #2a1d0c;    --m-llm-stroke: #b8863a;
-  --m-human-fill: #12261b;  --m-human-stroke: #3f9a68;
-  --m-gate-fill: #1f1a33;   --m-gate-stroke: #7f70b8;
-  --m-store-fill: #262626;  --m-store-stroke: #8a8a8a;
+  --m-node: var(--vm-surface);
+  --m-cluster: var(--vm-subtle);
+  --m-accent-fill: color-mix(in srgb, var(--vm-accent) 15%, var(--vm-surface));
+  --m-stroke: var(--vm-border-strong);
+  --m-line: var(--vm-faint);
+  --m-text: var(--vm-text);
+  --m-bg: var(--vm-page);
+  --m-code-fill: color-mix(in srgb, var(--vm-kind-code) 14%, var(--vm-surface));   --m-code-stroke: var(--vm-kind-code);
+  --m-llm-fill: color-mix(in srgb, var(--vm-kind-llm) 14%, var(--vm-surface));     --m-llm-stroke: var(--vm-kind-llm);
+  --m-human-fill: color-mix(in srgb, var(--vm-kind-human) 14%, var(--vm-surface)); --m-human-stroke: var(--vm-kind-human);
+  --m-gate-fill: color-mix(in srgb, var(--vm-kind-gate) 14%, var(--vm-surface));   --m-gate-stroke: var(--vm-kind-gate);
+  --m-store-fill: var(--vm-subtle);  --m-store-stroke: var(--vm-kind-store);
 }
 .markdown-preview.markdown-preview .mermaid {
   text-align: center;
@@ -335,7 +393,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     stroke-linejoin: round;
     filter: none !important;
   }
-  .node rect, .cluster rect, rect.label-container { rx: 12px; ry: 12px; }
+  .node rect, .cluster rect, rect.label-container { rx: 10px; ry: 10px; }
 
 
   /* Entscheidungen: gleiche Box, gestrichelt */
@@ -343,7 +401,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   /* Hervorgehobener Knoten (:::accent) */
   .node.accent rect, .node.accent polygon, .node.accent path {
     fill: var(--m-accent-fill) !important;
-    stroke: #3b82f6 !important;
+    stroke: var(--vm-accent) !important;
     stroke-width: 2px !important;
   }
   /* Status-Klassen (:::warn gelb, :::ok grün, :::bad rot) */
@@ -451,52 +509,29 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   marker, marker path, .arrowheadPath { fill: var(--m-line) !important; stroke: var(--m-line) !important; }
 }
 
-/* Visual Markdown: Stand-Band und steps. Flächen und Statusfarben an LioCare angelehnt. */
+/* Visual Markdown: Stand-Band, steps und die übrigen Bausteine. Eine Flächenebene, feine Linien, keine Schatten. */
 .markdown-preview.markdown-preview {
-  --vm-surface: #f7f7f8;
-  --vm-border: #e5e5e8;
-  --vm-subtle: #ededf0;
-  --vm-muted: #6b6b74;
-  --vm-success: #26734d;
-  --vm-running: #3b4bd8;
-  --vm-warning: #91621b;
-  --vm-band-fill: #e8f2ed;
-  --vm-band-stroke: #76a88e;
-  --vm-warn-fill: #fcf1db;
-  --vm-error-fill: #faeae7;
-  --vm-error-stroke: #c35c51;
-  --vm-table-body: #ffffff;
-  --vm-bad-text: #b3443a;
-  --vm-info-fill: #eceefe;
-  /* Prioritäten in Notion-Tönen: warmes Orange statt Alarmrot, ruhiges Blau, Grau. */
-  --vm-p1: #c4620f;
-  --vm-p1-fill: #fbecdd;
-  --vm-p2: #2f73a8;
-  --vm-p2-fill: #e5f0f7;
-  /* Knotenarten aus dem Mermaid-Theme, als Textfarbe etwas dunkler als der Rand im Diagramm. */
-  --vm-kind-code: #3f6fbf;
-  --vm-kind-llm: #a8701f;
-  --vm-kind-human: #3d8650;
-  --vm-kind-gate: #6f5fb0;
-  --vm-kind-store: #6b6b74;
-
   .vm-band, .vm-error {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 12px;
-    padding: 6px 12px;
-    border-radius: 6px;
-    font-size: 14px;
-    background: var(--vm-band-fill);
-    border-left: 4px solid var(--vm-band-stroke);
-    margin-bottom: 24px;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--vm-muted);
+    background: var(--vm-surface);
+    border: 1px solid var(--vm-border);
+    margin-bottom: 28px;
+    &::before { content: ""; flex: none; width: 7px; height: 7px; margin-right: -4px; border-radius: 50%; background: var(--vm-band-stroke); }
   }
   .vm-band.vm-stale {
     background: var(--vm-warn-fill);
-    border-left-color: var(--vm-warning);
+    border-color: color-mix(in srgb, var(--vm-warning) 28%, transparent);
+    color: var(--vm-warning);
+    &::before { background: var(--vm-warning); }
   }
-  .vm-band-status { font-weight: 600; }
+  .vm-band-status { font-weight: 600; color: var(--text); }
   .vm-band-share {
     display: inline-flex; align-items: center; gap: 4px;
     padding: 1px 8px; border-radius: 999px;
@@ -507,9 +542,9 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-chart, .vm-scale {
     margin: 24px 0;
     padding: 16px 20px 14px;
-    background: var(--vm-table-body);
+    background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
+    border-radius: 10px;
     break-inside: avoid;
     > p { margin: 0; }
     svg { display: block; width: 100%; height: auto; }
@@ -529,14 +564,14 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin: 0; }
   .vm-kpi {
     padding: 14px 16px;
-    background: var(--vm-table-body);
+    background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
+    border-radius: 10px;
     break-inside: avoid;
   }
   .vm-chart-kpi .vm-chart-foot { margin-top: 12px; }
   .vm-kpi-label { font-size: 12px; color: var(--vm-muted); }
-  .vm-kpi-value { margin-top: 4px; font-size: 26px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+  .vm-kpi-value { margin-top: 4px; font-size: 26px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .vm-kpi-note { margin-top: 2px; font-size: 12px; color: var(--vm-muted); }
 
   /* scale: ein Band über den ganzen Bereich, Teile getönt wie die Pillen, Grenzen darunter, Markierungen darüber. */
@@ -558,7 +593,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-scale-ok { background: var(--vm-band-fill); color: var(--vm-success); }
   .vm-scale-warn { background: var(--vm-warn-fill); color: var(--vm-warning); }
   .vm-scale-bad { background: var(--vm-error-fill); color: var(--vm-bad-text); }
-  .vm-scale-info { background: var(--vm-info-fill); color: var(--vm-running); }
+  .vm-scale-info { background: var(--vm-info-fill); color: var(--vm-info); }
   .vm-scale-muted { background: var(--vm-subtle); color: var(--vm-muted); }
   .vm-scale-marker {
     position: absolute; z-index: 1; top: -6px; bottom: -6px; width: 0;
@@ -597,7 +632,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   a.vm-xref { font-weight: 500; }
   a.vm-term { cursor: help; }
   .vm-term-def { font-weight: 600; }
-  .vm-card:target { outline: 2px solid var(--vm-running); outline-offset: 2px; }
+  .vm-card:target { outline: 2px solid var(--vm-ring); outline-offset: 2px; }
 
   /* compare: Optionen als Spalten nebeneinander, die Empfehlung trägt nur ein Badge. Keine Karte um die Karten. */
   .vm-compare { margin: 24px 0; break-inside: avoid; }
@@ -607,7 +642,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     padding: 14px 16px;
     background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
+    border-radius: 10px;
   }
   .vm-compare-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
   .vm-compare-title { font-weight: 600; overflow-wrap: anywhere; }
@@ -623,9 +658,8 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     overflow: hidden;
     background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
+    border-radius: 10px;
     padding: 0;
-    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
     margin: 16px 0;
   }
   .vm-steps-head {
@@ -639,9 +673,9 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-progress {
     display: block;
     width: 100%;
-    height: 6px;
-    background: var(--vm-border);
-    border-radius: 3px;
+    height: 4px;
+    background: var(--vm-active);
+    border-radius: 2px;
     overflow: hidden;
     span { display: block; height: 100%; background: var(--vm-success); }
   }
@@ -651,7 +685,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     cursor: pointer;
     &::-webkit-details-marker { display: none; }
     &:hover .vm-group-title { filter: brightness(1.1); }
-    &:focus-visible { outline: 2px solid var(--vm-running); outline-offset: -2px; }
+    &:focus-visible { outline: 2px solid var(--vm-ring); outline-offset: -2px; }
   }
   .vm-group-chevron { margin-left: auto; }
   .vm-group-title {
@@ -695,7 +729,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     border-top: 1px solid var(--vm-border);
     background: var(--vm-table-body);
     scroll-margin-top: 24px;
-    &:target { box-shadow: inset 3px 0 0 var(--vm-running); }
+    &:target { box-shadow: inset 2px 0 0 var(--vm-accent); }
   }
   .vm-row {
     display: flex;
@@ -707,17 +741,17 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     cursor: default;
     &::-webkit-details-marker { display: none; }
   }
-  summary.vm-row { cursor: pointer; &:hover { background: var(--vm-surface); } }
-  summary.vm-row:focus-visible { outline: 2px solid var(--vm-running); outline-offset: -2px; }
+  summary.vm-row { cursor: pointer; &:hover { background: var(--vm-hover); } }
+  summary.vm-row:focus-visible { outline: 2px solid var(--vm-ring); outline-offset: -2px; }
   .vm-status-icon { flex: none; align-self: flex-start; margin-top: 3px; color: var(--vm-muted); }
   .vm-workflow { flex: none; width: 16px; align-self: flex-start; }
-  .vm-step.vm-responsibility-self { --vm-ownership: #2563eb; }
-  .vm-step.vm-responsibility-delegated { --vm-ownership: #7c3aed; }
+  .vm-step.vm-responsibility-self { --vm-ownership: var(--vm-self); }
+  .vm-step.vm-responsibility-delegated { --vm-ownership: var(--vm-delegated); }
   .vm-step.vm-responsibility-unassigned { --vm-ownership: var(--vm-muted); }
   .vm-step .vm-status-icon, .vm-step .vm-owner { color: var(--vm-ownership); }
   .vm-dismissed .vm-label { color: var(--vm-muted); text-decoration: line-through; }
   .vm-workflow-name { white-space: nowrap; }
-  .vm-ticket { font-size: 12px; color: var(--vm-muted); overflow-wrap: anywhere; }
+  .vm-ticket { font-family: var(--vm-mono); font-size: 11.5px; color: var(--vm-muted); overflow-wrap: anywhere; }
   .vm-row-main { flex: 1 1 260px; min-width: 0; }
   .vm-label { font-weight: 500; overflow-wrap: anywhere; }
   .vm-current-status { margin-top: 4px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; color: var(--text); }
@@ -750,7 +784,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     border: 1px solid var(--vm-border);
     border-radius: 6px;
     background: transparent;
-    font-family: var(--vm-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+    font-family: var(--vm-mono);
     font-size: 11px;
     line-height: 18px;
     white-space: nowrap;
@@ -759,8 +793,8 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     &.vm-ref-running { color: var(--vm-running); }
     &.vm-ref-waiting { color: var(--vm-warning); }
     &.vm-ref-open { color: var(--vm-muted); }
-    &[data-responsibility="self"] { color: #2563eb; }
-    &[data-responsibility="delegated"] { color: #7c3aed; }
+    &[data-responsibility="self"] { color: var(--vm-self); }
+    &[data-responsibility="delegated"] { color: var(--vm-delegated); }
     &[data-responsibility="unassigned"] { color: var(--vm-muted); }
     &:hover { border-color: currentColor; }
   }
@@ -800,7 +834,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-pill-ok { background: var(--vm-band-fill); color: var(--vm-success); }
   .vm-pill-warn { background: var(--vm-warn-fill); color: var(--vm-warning); }
   .vm-pill-bad { background: var(--vm-error-fill); color: var(--vm-bad-text); }
-  .vm-pill-info { background: var(--vm-info-fill); color: var(--vm-running); }
+  .vm-pill-info { background: var(--vm-info-fill); color: var(--vm-info); }
   .vm-pill-muted { background: var(--vm-subtle); color: var(--vm-muted); }
   /* Legende unter Mermaid-Diagrammen und flow-Notizen: Farbe der Knotenart, Nummern im Stil der Badges. */
   .vm-kind-code { --vm-kind: var(--vm-kind-code); }
@@ -844,21 +878,20 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     padding: 14px 16px;
     background: var(--vm-surface);
     border: 1px solid var(--vm-border);
-    border-radius: 12px;
-    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.05);
+    border-radius: 10px;
     break-inside: avoid;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
   .vm-card-head { display: flex; align-items: center; gap: 12px; }
   .vm-card-title { font-weight: 600; overflow-wrap: anywhere; }
-  .vm-card-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 9px; }
+  .vm-card-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; }
   .vm-card-body { margin-top: 6px; font-size: 14px; line-height: 1.55; > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
-  .vm-card-head:has(.vm-card-icon) + .vm-card-body { padding-left: 48px; }
+  .vm-card-head:has(.vm-card-icon) + .vm-card-body { padding-left: 44px; }
   .vm-card-green .vm-card-icon { background: var(--vm-band-fill); color: var(--vm-success); }
   .vm-card-yellow .vm-card-icon { background: var(--vm-warn-fill); color: var(--vm-warning); }
   .vm-card-red .vm-card-icon { background: var(--vm-error-fill); color: var(--vm-bad-text); }
-  .vm-card-indigo .vm-card-icon { background: var(--vm-info-fill); color: var(--vm-running); }
+  .vm-card-indigo .vm-card-icon { background: var(--vm-info-fill); color: var(--vm-info); }
   .vm-card-grey .vm-card-icon { background: var(--vm-subtle); color: var(--vm-muted); }
   .vm-badge.vm-date-stale, .vm-badge.vm-date-missing { background: var(--vm-warn-fill); color: var(--vm-warning); }
   /* Beschreibung, Braucht, Als Nächstes, Dependencies und Ziel: kleine gedämpfte
@@ -885,7 +918,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
     color: var(--vm-muted);
     cursor: pointer;
     &:hover { background: var(--vm-subtle); color: var(--text); }
-    &:focus-visible { outline: 2px solid var(--vm-running); outline-offset: 2px; }
+    &:focus-visible { outline: 2px solid var(--vm-ring); outline-offset: 2px; }
     &.vm-copied { color: var(--vm-success); }
   }
   .vm-copy-done { display: none; }
@@ -895,14 +928,14 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   html.vm-scripts & .vm-copy { display: inline-flex; }
 
   /* Nachrichten: nur der Inhalt wird kopiert, Empfänger und Aktionen bleiben hier. */
-  .vm-message { margin: 16px 0; border: 1px solid var(--vm-border); border-radius: 12px; background: var(--vm-surface); overflow: hidden; }
-  .vm-message-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 16px; background: var(--vm-subtle); }
+  .vm-message { margin: 16px 0; border: 1px solid var(--vm-border); border-radius: 10px; background: var(--vm-surface); overflow: hidden; }
+  .vm-message-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 16px; border-bottom: 1px solid var(--vm-border); }
   .vm-message-title { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
   .vm-message-actions { display: none; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; }
   html.vm-scripts & .vm-message-actions { display: flex; }
   .vm-message-copy { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font: inherit; font-size: 12px; line-height: 1.4; padding: 7px 10px; border: 1px solid var(--vm-border); border-radius: 6px; color: var(--text); background: var(--vm-surface); cursor: pointer;
-    &:hover { background: var(--vm-subtle); }
-    &:focus-visible { outline: 2px solid var(--vm-running); outline-offset: 2px; }
+    &:hover { background: var(--vm-hover); }
+    &:focus-visible { outline: 2px solid var(--vm-ring); outline-offset: 2px; }
     &:disabled { opacity: 0.6; cursor: progress; }
   }
   .vm-message-source { color: var(--vm-muted); background: transparent; }
@@ -917,34 +950,7 @@ body.vscode-dark .markdown-preview.markdown-preview .mermaid {
   .vm-message-error { color: var(--vm-bad-text); }
 
   .vm-done .vm-label { color: var(--vm-muted); }
-  .vm-error { background: var(--vm-error-fill); border-left-color: var(--vm-error-stroke); }
-}
-
-body.vscode-dark .markdown-preview.markdown-preview {
-  --vm-surface: #222222;
-  --vm-border: #303030;
-  --vm-subtle: #2a2a2a;
-  --vm-muted: #9a9a9a;
-  --vm-success: #7be0a0;
-  --vm-running: #aeb8ff;
-  --vm-warning: #f2d06b;
-  --vm-band-fill: #14331f;
-  --vm-band-stroke: #2fb463;
-  --vm-warn-fill: #3a3110;
-  --vm-error-fill: #3f1717;
-  --vm-error-stroke: #e5484d;
-  --vm-table-body: #1e1e1e;
-  --vm-bad-text: #ff8c8c;
-  --vm-info-fill: #1f2759;
-  --vm-p1: #f0a35e;
-  --vm-p1-fill: #3a2a1a;
-  --vm-p2: #7fb6e6;
-  --vm-p2-fill: #1b2d3d;
-  --vm-kind-code: #7aa2e6;
-  --vm-kind-llm: #d9a25a;
-  --vm-kind-human: #5fb585;
-  --vm-kind-gate: #a596e0;
-  --vm-kind-store: #9a9a9a;
+  .vm-error { background: var(--vm-error-fill); border-color: color-mix(in srgb, var(--vm-danger) 30%, transparent); color: var(--text); &::before { background: var(--vm-danger); } }
 }
 
 /* Vega zeichnet feste Farben ins SVG. Im Dunklen tauscht CSS jede helle Stufe gegen ihre dunkle. */
@@ -1057,11 +1063,4 @@ body.vscode-dark .markdown-preview.markdown-preview .vm-chart {
 
 @media (prefers-reduced-motion: reduce) {
   .markdown-preview.markdown-preview details:is(:not([class]), .vm-toggle) > summary::before { transition: none; }
-}
-
-body.vscode-dark .markdown-preview.markdown-preview {
-  .vm-step.vm-responsibility-self { --vm-ownership: #7bb2ff; }
-  .vm-step.vm-responsibility-delegated { --vm-ownership: #c4a1ff; }
-  .vm-dep[data-responsibility="self"] { color: #7bb2ff; }
-  .vm-dep[data-responsibility="delegated"] { color: #c4a1ff; }
 }

@@ -9,7 +9,7 @@ import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
 import { copy } from './i18n.js';
-import { buildGroups, canvasOrder, parseHash, passes, routeHash } from './model.js';
+import { buildGroups, canvasOrder, movePoint, parseHash, passes, routeHash, setPointWorkflow } from './model.js';
 import { editor, loadState, saveState } from './state.js';
 import { Button } from './ui/button.jsx';
 import { Kbd, Tooltip, TooltipProvider } from './ui/tooltip.jsx';
@@ -63,6 +63,16 @@ export function App({ initial }) {
   }, [route]);
 
   const openPoint = useCallback(id => go({ view: 'point', id }), [go]);
+
+  // Edits go to the extension, which writes the Markdown file; the data changes right away and the saved file confirms it.
+  const move = useCallback(change => {
+    setData(current => movePoint(current, change));
+    editor.postMessage({ type: 'move', ...change });
+  }, []);
+  const changeWorkflow = useCallback((id, workflow) => {
+    setData(current => setPointWorkflow(current, id, workflow));
+    editor.postMessage({ type: 'workflow', pointId: id, workflow });
+  }, []);
   const step = useCallback(delta => {
     const target = visible[position + delta];
     if (target) go({ view: 'point', id: target.id }, delta < 0 ? 'back' : 'forward');
@@ -132,8 +142,17 @@ export function App({ initial }) {
         setMenu(open => !open);
         return;
       }
-      if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
       const key = event.key;
+      // Alt with an arrow moves the selected point in the canvas text, like moving a line in the editor.
+      if (event.altKey && editor && route.view === 'list' && view.layout === 'canvas' && selected &&
+        (key === 'ArrowUp' || key === 'ArrowDown') && !typing(event.target)) {
+        event.preventDefault();
+        const down = key === 'ArrowDown';
+        const neighbour = visible[visible.findIndex(candidate => candidate.id === selected) + (down ? 1 : -1)];
+        if (neighbour) move({ id: selected, target: neighbour.id, position: down ? 'after' : 'before' });
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
       if (key === '/') {
         event.preventDefault();
         setMenu(true);
@@ -141,6 +160,7 @@ export function App({ initial }) {
       }
       if (route.view === 'point') {
         if (key === 'Escape') go({ view: 'list' });
+        else if (key === 's' && editor) document.getElementById('status-menu')?.click();
         else if (key === 'ArrowDown' || key === 'j') step(1);
         else if (key === 'ArrowUp' || key === 'k') step(-1);
         else return;
@@ -157,7 +177,7 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
@@ -256,7 +276,7 @@ export function App({ initial }) {
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div key={screen} custom={direction} variants={page} initial="initial" animate="animate" exit="exit">
                 {point ? (
-                  <PointView point={point} data={data} lang={data.lang} onOpenPoint={openPoint} />
+                  <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onWorkflow={editor ? changeWorkflow : null} />
                 ) : reading ? (
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />
                 ) : (
@@ -271,7 +291,7 @@ export function App({ initial }) {
                 ) : (
                   <CanvasView
                     data={data} t={t} lang={data.lang} view={view} shown={shown}
-                    selected={selected} setSelected={setSelected} onOpen={openPoint}
+                    selected={selected} setSelected={setSelected} onOpen={openPoint} onMove={editor ? move : null}
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
                     header={<OverviewHeader data={data} t={t} view={view} update={update} />}
                   />
@@ -282,8 +302,9 @@ export function App({ initial }) {
             </AnimatePresence>
           </main>
           {route.view === 'list' && (
-            <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground md:flex">
+            <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground 2xl:flex">
               <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
+              {editor && view.layout === 'canvas' && <><Kbd className="ml-2">⌥</Kbd><Kbd>↑</Kbd><Kbd>↓</Kbd> <span>{t.move}</span></>}
             </footer>
           )}
         </div>

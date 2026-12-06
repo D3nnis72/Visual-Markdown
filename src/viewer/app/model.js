@@ -50,3 +50,29 @@ export function parseHash(hash) {
 
 export const routeHash = route => route.view === 'point' ? '#punkt-' + encodeURIComponent(route.id)
   : route.view === 'reading' ? '#lesen' : '#';
+
+/**
+ * The same move the extension writes into the canvas file, applied to the data right away,
+ * so the row sits in its new place before the saved file comes back.
+ */
+export function movePoint(data, { id, target, position }) {
+  const point = data.points.find(candidate => candidate.id === id);
+  const anchor = data.points.find(candidate => candidate.id === target);
+  if (!point || !anchor || id === target) return data;
+  const lists = Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match => match[1].split(' ').map(decodeURIComponent));
+  if (!lists.some(ids => ids.includes(target))) return data;
+  let index = 0;
+  const html = data.html.replace(/data-vm-points="([^"]*)"/g, () => {
+    const ids = lists[index++].filter(candidate => candidate !== id);
+    const at = ids.indexOf(target);
+    if (at >= 0) ids.splice(position === 'before' ? at : at + 1, 0, id);
+    return `data-vm-points="${ids.map(encodeURIComponent).join(' ')}"`;
+  });
+  return { ...data, html, points: data.points.map(candidate => candidate.id === id ? { ...candidate, topic: anchor.topic } : candidate) };
+}
+
+/** Changes a point's status in the data until the saved file comes back. */
+export const setPointWorkflow = (data, id, workflow) => ({
+  ...data,
+  points: data.points.map(point => point.id === id ? { ...point, workflow, status: data.statuses[workflow] ?? point.status } : point),
+});

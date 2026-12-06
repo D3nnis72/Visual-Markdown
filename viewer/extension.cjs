@@ -5,8 +5,8 @@ const { writeFile } = require('node:fs/promises');
 const viewType = 'visualMarkdown.canvas';
 let renderer;
 function getRenderer() {
-  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js')])
-    .then(([canvas, page]) => ({ ...canvas, ...page }));
+  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js')])
+    .then(([canvas, page, edit]) => ({ ...canvas, ...page, ...edit }));
   return renderer;
 }
 
@@ -21,7 +21,7 @@ class CanvasEditor {
     const file = document.uri.fsPath;
     const folder = path.dirname(file);
     const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? folder;
-    const { loadCanvas, renderPage, canvasContent } = await getRenderer();
+    const { loadCanvas, renderPage, canvasContent, moveListItem, setWorkflow } = await getRenderer();
     const disposables = [];
     const watchers = new Map();
     let active = true;
@@ -46,6 +46,29 @@ class CanvasEditor {
       );
       watchers.set(directory, watcher);
       disposables.push(watcher, watcher.onDidChange(schedule), watcher.onDidCreate(schedule), watcher.onDidDelete(schedule));
+    }
+
+    // Writes an edit from the viewer into a Markdown file and saves it; the save triggers the refresh.
+    async function write(target, change) {
+      const text = target.getText();
+      const next = change(text);
+      if (next == null || next === text) {
+        updateView();
+        return;
+      }
+      const edit = new vscode.WorkspaceEdit();
+      edit.replace(target.uri, new vscode.Range(target.positionAt(0), target.positionAt(text.length)), next);
+      if (!await vscode.workspace.applyEdit(edit)) throw new Error('Die Änderung ließ sich nicht schreiben.');
+      await target.save();
+    }
+
+    const points = () => model?.groups.flatMap(group => group.points) ?? [];
+    function pointOf(href) {
+      if (/^(?:[\w+.-]+:|[/\\#])/.test(href)) return undefined;
+      let name;
+      try { name = decodeURIComponent(href.split(/[?#]/, 1)[0]); } catch { return undefined; }
+      const target = path.resolve(folder, name);
+      return points().find(point => point.path === target)?.id;
     }
 
     function updateView() {
@@ -90,6 +113,11 @@ class CanvasEditor {
         } else if (message.type === 'source') {
           const point = model?.groups.flatMap(group => group.points).find(candidate => candidate.id === message.pointId);
           if (point) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(point.path), 'default');
+        } else if (message.type === 'move') {
+          await write(document, text => moveListItem(text, message, pointOf));
+        } else if (message.type === 'workflow') {
+          const point = points().find(candidate => candidate.id === message.pointId);
+          if (point) await write(await vscode.workspace.openTextDocument(vscode.Uri.file(point.path)), text => setWorkflow(text, message.workflow));
         } else if (message.type === 'export') {
           const target = await vscode.window.showSaveDialog({
             defaultUri: vscode.Uri.file(file.replace(/\.canvas\.md$/, '.html')),
@@ -100,6 +128,7 @@ class CanvasEditor {
           await vscode.env.openExternal(target);
         }
       } catch (error) {
+        updateView();
         vscode.window.showErrorMessage(error.message);
       }
     }));

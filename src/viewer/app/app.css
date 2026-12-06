@@ -2,59 +2,35 @@
 @import "tw-animate-css";
 @source "./";
 
-/* Linear-like surface tokens. VS Code sets vscode-dark on the body; the export follows the system theme. */
-:root {
-  --background: #fcfcfd;
-  --panel: #ffffff;
-  --group: #f4f4f6;
-  --hover: #f1f1f4;
-  --active: #ebebef;
-  --border: #e8e8ec;
-  --border-strong: #d9dadf;
-  --foreground: #1c1d21;
-  --muted-foreground: #6b6f78;
-  --subtle-foreground: #9b9fa7;
-  --popover: #ffffff;
-  --popover-foreground: #1c1d21;
-  --primary: #b07d12;
-  --primary-foreground: #ffffff;
-  --ring: #d39b22;
+/* The app takes its colours from the Visual Markdown tokens in style.less, so the chrome and the content match.
+   They sit on body, where VS Code (or main.jsx in the export) sets vscode-dark. */
+body {
+  --background: var(--vm-page);
+  --panel: var(--vm-surface);
+  --group: var(--vm-subtle);
+  --hover: var(--vm-hover);
+  --active: var(--vm-active);
+  --border: var(--vm-border);
+  --border-strong: var(--vm-border-strong);
+  --foreground: var(--vm-text);
+  --muted-foreground: var(--vm-muted);
+  --subtle-foreground: var(--vm-faint);
+  --popover: var(--vm-surface);
+  --popover-foreground: var(--vm-text);
+  --primary: var(--vm-accent);
+  --primary-foreground: var(--vm-on-accent);
+  --ring: var(--vm-accent);
   --glow: rgba(240, 186, 74, 0.16);
-  --st-todo: #8b8f98;
-  --st-backlog: #a3a7ae;
-  --st-in-progress: #d79b16;
-  --st-on-hold: #d79b16;
-  --st-review: #7b61d9;
-  --st-done: #2f9e68;
-  --st-canceled: #9aa1ad;
-  --st-duplicate: #9aa1ad;
+  --st-todo: var(--vm-st-todo);
+  --st-backlog: var(--vm-st-backlog);
+  --st-in-progress: var(--vm-st-in-progress);
+  --st-on-hold: var(--vm-st-on-hold);
+  --st-review: var(--vm-st-review);
+  --st-done: var(--vm-st-done);
+  --st-canceled: var(--vm-st-canceled);
+  --st-duplicate: var(--vm-st-duplicate);
 }
-body.vscode-dark {
-  --background: #0b0b0c;
-  --panel: #111113;
-  --group: #141416;
-  --hover: #18181b;
-  --active: #1c1c1f;
-  --border: #1e1e21;
-  --border-strong: #2b2b2f;
-  --foreground: #ececee;
-  --muted-foreground: #8d8d94;
-  --subtle-foreground: #5c5c63;
-  --popover: #131315;
-  --popover-foreground: #ececee;
-  --primary: #f0c454;
-  --primary-foreground: #1d1606;
-  --ring: #f0c454;
-  --glow: rgba(240, 186, 74, 0.13);
-  --st-todo: #9a9aa1;
-  --st-backlog: #66666d;
-  --st-in-progress: #f0c454;
-  --st-on-hold: #f0c454;
-  --st-review: #a99cf3;
-  --st-done: #5cc08c;
-  --st-canceled: #66666d;
-  --st-duplicate: #66666d;
-}
+body.vscode-dark { --glow: rgba(240, 186, 74, 0.13); }
 
 @theme inline {
   --color-background: var(--background);
@@ -72,12 +48,14 @@ body.vscode-dark {
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-ring: var(--ring);
-  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
-  --font-sans: "Inter Variable", Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--vm-mono);
+  --font-sans: var(--vm-sans);
 }
 
 @layer base {
-  html, body { margin: 0; height: 100%; background: var(--background); }
+  html, body { margin: 0; height: 100%; }
+  html { background: var(--vm-page); }
+  body { background: var(--background); }
   body { font-family: var(--font-sans); font-feature-settings: "cv11", "ss01"; }
   button { cursor: default; }
   ::selection { background: color-mix(in srgb, var(--primary) 28%, transparent); }
@@ -97,8 +75,6 @@ body.vscode-dark {
   margin: 0;
   padding: 0;
   background: transparent;
-  font-size: 15px;
-  --text: var(--foreground);
 }
 .vm-app .markdown-preview.markdown-preview > :first-child { margin-top: 0; }
 .vm-app .vm-prose { overflow-wrap: anywhere; }

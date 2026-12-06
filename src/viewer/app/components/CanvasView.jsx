@@ -1,17 +1,19 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
 
 const ease = [0.2, 0.65, 0.3, 1];
+const DRAG_TYPE = 'application/x-vm-point';
 
-function Row({ point, view, lang, selected, onOpen, onHover }) {
+function Row({ point, view, lang, selected, onOpen, onHover, drag }) {
   const ref = useRef(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
+  const target = drag?.over?.id === point.id ? drag.over.position : null;
   return (
     <a
       ref={ref}
@@ -19,6 +21,26 @@ function Row({ point, view, lang, selected, onOpen, onHover }) {
       href={'#punkt-' + encodeURIComponent(point.id)}
       data-open={point.id}
       data-selected={selected || undefined}
+      data-dragging={drag?.id === point.id || undefined}
+      draggable={Boolean(drag)}
+      onDragStart={drag && (event => {
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData(DRAG_TYPE, point.id);
+        event.dataTransfer.setData('text/plain', point.title);
+        drag.start(point.id);
+      })}
+      onDragEnd={drag && (() => drag.end())}
+      onDragOver={drag && (event => {
+        if (!drag.id || drag.id === point.id) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        const box = event.currentTarget.getBoundingClientRect();
+        drag.hover(point.id, event.clientY < box.top + box.height / 2 ? 'before' : 'after');
+      })}
+      onDrop={drag && (event => {
+        event.preventDefault();
+        drag.drop();
+      })}
       onClick={event => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
@@ -26,10 +48,11 @@ function Row({ point, view, lang, selected, onOpen, onHover }) {
       }}
       onMouseMove={() => onHover(point.id)}
       className={cn(
-        'vm-point-row flex items-center gap-3 rounded-lg px-3 outline-none transition-colors duration-75 data-[selected]:bg-hover focus-visible:bg-hover',
+        'vm-point-row relative flex items-center gap-3 rounded-lg px-3 outline-none transition-[background-color,opacity] duration-75 data-[selected]:bg-hover focus-visible:bg-hover data-[dragging]:opacity-40',
         view.compact ? 'h-9' : 'h-11',
       )}
     >
+      {target && <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-primary', target === 'before' ? 'top-0' : 'bottom-0')} />}
       {view.props.id && <span className="w-[76px] shrink-0 truncate font-mono text-[12px] text-subtle-foreground max-sm:hidden">{point.id.toUpperCase()}</span>}
       {view.props.status && <StatusIcon workflow={point.workflow} />}
       <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{point.title}</span>
@@ -48,6 +71,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
         {rows.map(point => (
           <motion.div
             key={point.id}
+            layout="position"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
@@ -63,25 +87,53 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, scrollRef, restoreScroll, header }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, scrollRef, restoreScroll, header }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The lists' ids live outside the text: moving a point then leaves the rendered text, and its diagrams, untouched.
+  const { html, lists } = useMemo(() => {
+    const found = [];
+    const text = data.html.replace(/data-vm-points="([^"]*)"/g, (_, ids) => {
+      found.push(ids.split(' ').filter(Boolean).map(decodeURIComponent));
+      return `data-vm-points="${found.length - 1}"`;
+    });
+    return { html: text, lists: found };
+  }, [data.html]);
   const points = useMemo(() => new Map(data.points.map(point => [point.id, point])), [data.points]);
-  const placed = useMemo(() => new Set(Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match => match[1].split(' ').map(decodeURIComponent)).flat()), [data.html]);
+  const placed = new Set(lists.flat());
   const rest = data.points.filter(point => !placed.has(point.id)).map(point => point.id);
+
+  const [dragging, setDragging] = useState(null);
+  const [over, setOver] = useState(null);
+  const drag = onMove ? {
+    id: dragging,
+    over,
+    start: id => setDragging(id),
+    end: () => {
+      setDragging(null);
+      setOver(null);
+    },
+    hover: (id, position) => setOver(current => current?.id === id && current.position === position ? current : { id, position }),
+    drop: () => {
+      if (dragging && over) onMove({ id: dragging, target: over.id, position: over.position });
+      setDragging(null);
+      setOver(null);
+    },
+  } : null;
+
   const rowProps = { points, shown, t, view, lang, onOpen, onHover: setSelected };
 
   return (
     <div id="canvas" className="mx-auto w-full max-w-[860px] px-4 pt-10 pb-24 sm:px-8">
       {header}
       <Prose
-        html={data.html}
+        html={html}
         onOpenPoint={onOpen}
         className="vm-canvas-text"
         renderSlot={ids => (
-          <PointRows ids={ids} {...rowProps} selectedId={selected} />
+          <PointRows ids={lists[ids[0]] ?? []} {...rowProps} drag={drag} selectedId={selected} />
         )}
       />
       {rest.length > 0 && (
