@@ -10,7 +10,7 @@ const ordinary = event => event.button === 0 && !event.altKey && !event.ctrlKey 
  * Markdown rendered by the existing Visual Markdown pipeline, styled by its theme.
  * With renderSlot, every point list placeholder in the text gets a live React list in its place.
  */
-export function Prose({ html, onOpenPoint, className, renderSlot }) {
+export function Prose({ html, onOpenPoint, onAnchor, onFile, className, renderSlot }) {
   // Each copy gets its own ids, so diagrams keep their arrow markers when the same point is on screen twice.
   const prefix = useMemo(() => `v${++instances}-`, []);
   // React 19 resets innerHTML whenever this object changes, which would drop the lists rendered into it.
@@ -27,17 +27,29 @@ export function Prose({ html, onOpenPoint, className, renderSlot }) {
   }, [inner, slotted]);
 
   const onClick = useCallback(event => {
-    if (event.defaultPrevented) return;
-    const link = event.target.closest('a[href^="#"]');
-    if (!link || !ordinary(event)) return;
+    if (event.defaultPrevented || !ordinary(event)) return;
+    const link = event.target.closest('a[href]');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    // Links to other Markdown files open them in the viewer, when the editor can do that.
+    if (!href.startsWith('#')) {
+      if (onFile && !/^[a-z][a-z0-9+.-]*:/i.test(href) && /\.md(?:#|$)/i.test(href)) {
+        event.preventDefault();
+        onFile(href);
+      }
+      return;
+    }
     event.preventDefault();
     if (link.dataset.point) {
       onOpenPoint(link.dataset.point);
       return;
     }
-    const id = link.getAttribute('href').slice(1);
-    event.currentTarget.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-  }, [onOpenPoint]);
+    const id = href.slice(1);
+    const target = event.currentTarget.querySelector(`[id="${CSS.escape(id)}"]`);
+    // A section of the canvas text, linked from a point's own page: the canvas shows it.
+    if (target) target.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    else onAnchor?.(id.replace(/^v\d+-/, ''));
+  }, [onOpenPoint, onAnchor, onFile]);
 
   return (
     <>

@@ -21,6 +21,16 @@
           }
         ],
         "priority": "default"
+      },
+      {
+        "viewType": "visualMarkdown.document",
+        "displayName": "Visual Markdown Viewer",
+        "selector": [
+          {
+            "filenamePattern": "*.md"
+          }
+        ],
+        "priority": "option"
       }
     ]
   },

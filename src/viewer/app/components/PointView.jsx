@@ -1,4 +1,5 @@
-import { CalendarDays, Check } from 'lucide-react';
+import { CalendarDays, Check, User } from 'lucide-react';
+import { PRIORITY_SHAPES } from '../../../icons.js';
 import { motion } from 'motion/react';
 import { useState } from 'react';
 import { formatDate } from '../i18n.js';
@@ -68,7 +69,16 @@ function StatusChip({ point, data, t, onWorkflow }) {
   );
 }
 
-export function PointView({ point, data, t, lang, onOpenPoint, onWorkflow }) {
+/** Priority as in Linear: urgent is a filled square, the others are signal bars. */
+export function PriorityIcon({ priority, className }) {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true" className={cn('vm-status-icon size-3.5 shrink-0 fill-none stroke-current stroke-[1.5]', className)}
+      style={{ color: priority === 'P1' ? 'var(--vm-p1)' : 'var(--muted-foreground)' }}
+      dangerouslySetInnerHTML={{ __html: PRIORITY_SHAPES[priority.toLowerCase()] }} />
+  );
+}
+
+export function PointView({ point, data, t, lang, onOpenPoint, onAnchor, onFile, onWorkflow }) {
   return (
     <article id="point-page" className="mx-auto w-full max-w-[780px] px-6 pt-12 pb-28 sm:px-10">
       <p className="mb-3 flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-subtle-foreground uppercase">
@@ -92,13 +102,17 @@ export function PointView({ point, data, t, lang, onOpenPoint, onWorkflow }) {
         id="point-meta"
       >
         <StatusChip point={point} data={data} t={t} onWorkflow={onWorkflow} />
-        <span className={chip}><TopicDot color={topicColor(data.topics, point.topic)} />{point.topic}</span>
+        {point.priority && (
+          <span className={chip} data-priority={point.priority}><PriorityIcon priority={point.priority} />{t['priority_' + point.priority]}</span>
+        )}
+        {point.topic && <span className={chip}><TopicDot color={topicColor(data.topics, point.topic)} />{point.topic}</span>}
+        {point.owner && <span className={chip}><User className="size-3.5 text-muted-foreground" />{point.owner}</span>}
         {point.updated && (
           <span className={chip}><CalendarDays className="size-3.5 text-muted-foreground" /><span className="font-mono text-[12px]">{formatDate(point.updated, lang)}</span></span>
         )}
       </motion.div>
       <div className="mt-8 border-t border-border pt-8">
-        <Prose html={point.html} onOpenPoint={onOpenPoint} />
+        <Prose html={point.html} onOpenPoint={onOpenPoint} onAnchor={onAnchor} onFile={onFile} />
       </div>
     </article>
   );

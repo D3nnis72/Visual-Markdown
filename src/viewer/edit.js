@@ -1,4 +1,4 @@
-import { WORKFLOWS } from '../steps/schema.js';
+import { STATES, WORKFLOWS } from '../steps/schema.js';
 
 // Edits the viewer writes back into the Markdown files. Both work on the file text, so everything else stays as written.
 
@@ -49,18 +49,24 @@ function renumber(lines, at, start) {
   return initial;
 }
 
+/** Finds a point list item by the point file it links to; `pointOf(href)` returns that point's id. */
+export const linkedPoint = pointOf => (line, wanted) => Array.from(line.matchAll(links), match => pointOf(match[1])).includes(wanted);
+
+const stepLine = /^- \[([x~! ])\] ([a-z0-9][a-z0-9-]*):\s/i;
+/** Finds a step of a `steps` block by its id. */
+export const stepItem = (line, wanted) => stepLine.exec(line)?.[2] === wanted;
+
 /**
- * Moves the list item that links to point `id` before or after the item that links to `target`.
- * `pointOf(href)` returns the point id a link leads to. The moved line takes over the marker of the
- * target list, so a bullet item dropped into a numbered list stays part of that list.
- * Returns the new text, or null when one of the items cannot be found.
+ * Moves the list item for point `id` before or after the item for `target`. `matches(line, id)` says
+ * whether a line is the item of that point: a link to its file, or the step with that id.
+ * The moved line takes over the marker of the target list, so a bullet item dropped into a numbered
+ * list stays part of that list. Returns the new text, or null when one of the items cannot be found.
  */
-export function moveListItem(source, { id, target, position }, pointOf) {
+export function moveListItem(source, { id, target, position }, matches) {
   if (id === target || !['before', 'after'].includes(position)) return null;
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
   const lines = source.split(/\r?\n/);
-  const find = wanted => lines.findIndex(line => listItem.test(line) &&
-    Array.from(line.matchAll(links), match => pointOf(match[1])).includes(wanted));
+  const find = wanted => lines.findIndex(line => listItem.test(line) && matches(line, wanted));
   const from = find(id);
   if (from < 0 || find(target) < 0) return null;
   // The list the point leaves keeps its first number, even when the point was its first item.
@@ -93,5 +99,30 @@ export function setWorkflow(source, workflow) {
   if (first >= 0 && /^workflow:/.test(lines[first])) lines[first] = 'workflow: ' + workflow;
   else if (title >= 0) lines.splice(title + 1, 0, '', 'workflow: ' + workflow, ...(lines[title + 1]?.trim() ? [''] : []));
   else lines.splice(start, 0, 'workflow: ' + workflow, '');
+  return lines.join(newline);
+}
+
+const CHECKBOX = Object.fromEntries(Object.entries(STATES).map(([char, state]) => [state, char]));
+// The state a checkbox means on its own; any other state needs a workflow field.
+const DEFAULT_WORKFLOW = { x: 'done', '~': 'in-progress', '!': 'on-hold', ' ': 'todo' };
+
+/**
+ * Sets the state of step `id` in a `steps` block: the checkbox, and a `workflow:` field only where the
+ * checkbox alone does not say it. A `waiting-for` field only fits on-hold and goes with any other state.
+ */
+export function setStepWorkflow(source, id, workflow) {
+  if (!Object.hasOwn(WORKFLOWS, workflow)) return null;
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.split(/\r?\n/);
+  const index = lines.findIndex(line => stepItem(line, id));
+  if (index < 0) return null;
+  const char = CHECKBOX[WORKFLOWS[workflow].state];
+  const [head, ...fields] = lines[index].split(' | ');
+  const kept = fields.filter(field => {
+    const name = field.slice(0, field.indexOf(':')).trim();
+    return name !== 'workflow' && !(name === 'waiting-for' && workflow !== 'on-hold');
+  });
+  if (DEFAULT_WORKFLOW[char] !== workflow) kept.push('workflow: ' + workflow);
+  lines[index] = [head.replace(/^- \[[x~! ]\]/i, `- [${char}]`), ...kept].join(' | ');
   return lines.join(newline);
 }

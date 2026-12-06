@@ -9,7 +9,7 @@ import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
 import { copy } from './i18n.js';
-import { buildGroups, canvasOrder, movePoint, parseHash, passes, routeHash, setPointWorkflow } from './model.js';
+import { buildGroups, canvasOrder, listOf, movePoint, parseHash, passes, routeHash, setPointWorkflow } from './model.js';
 import { editor, loadState, saveState } from './state.js';
 import { Button } from './ui/button.jsx';
 import { Kbd, Tooltip, TooltipProvider } from './ui/tooltip.jsx';
@@ -63,6 +63,23 @@ export function App({ initial }) {
   }, [route]);
 
   const openPoint = useCallback(id => go({ view: 'point', id }), [go]);
+  // A section anchor from a point page: back to the canvas text, then scroll there once it is rendered.
+  const pendingAnchor = useRef(null);
+  const openAnchor = useCallback(id => {
+    pendingAnchor.current = id;
+    update({ layout: 'canvas' });
+    go({ view: 'list' }, 'back');
+  }, [go, update]);
+  useEffect(() => {
+    if (route.view !== 'list' || !pendingAnchor.current) return undefined;
+    const id = pendingAnchor.current;
+    const timer = setTimeout(() => {
+      pendingAnchor.current = null;
+      document.querySelector(`#canvas [id$="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 320);
+    return () => clearTimeout(timer);
+  }, [route]);
+  const openFile = useMemo(() => editor ? href => editor.postMessage({ type: 'open', href }) : null, []);
 
   // Edits go to the extension, which writes the Markdown file; the data changes right away and the saved file confirms it.
   const move = useCallback(change => {
@@ -149,6 +166,9 @@ export function App({ initial }) {
         event.preventDefault();
         const down = key === 'ArrowDown';
         const neighbour = visible[visible.findIndex(candidate => candidate.id === selected) + (down ? 1 : -1)];
+        // Steps stay in their own block, so their dependencies keep pointing at steps of the same block.
+        const own = data.points.find(candidate => candidate.id === selected);
+        if (neighbour && own?.kind === 'step' && listOf(data, neighbour.id) !== listOf(data, selected)) return;
         if (neighbour) move({ id: selected, target: neighbour.id, position: down ? 'after' : 'before' });
         return;
       }
@@ -177,7 +197,7 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, data]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
@@ -276,7 +296,7 @@ export function App({ initial }) {
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div key={screen} custom={direction} variants={page} initial="initial" animate="animate" exit="exit">
                 {point ? (
-                  <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onWorkflow={editor ? changeWorkflow : null} />
+                  <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} onWorkflow={editor ? changeWorkflow : null} />
                 ) : reading ? (
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />
                 ) : (
@@ -292,6 +312,7 @@ export function App({ initial }) {
                   <CanvasView
                     data={data} t={t} lang={data.lang} view={view} shown={shown}
                     selected={selected} setSelected={setSelected} onOpen={openPoint} onMove={editor ? move : null}
+                    onAnchor={openAnchor} onFile={openFile}
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
                     header={<OverviewHeader data={data} t={t} view={view} update={update} />}
                   />

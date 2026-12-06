@@ -9,6 +9,7 @@ import { isInternal } from '../share.js';
 import { WORKFLOWS } from '../steps/schema.js';
 import { createMermaidRenderer, renderChart } from './diagrams.js';
 import { scopeIds } from './scope-ids.js';
+import { extractSteps } from './steps.js';
 
 const md = new MarkdownIt({ html: true });
 const mediaTypes = {
@@ -227,14 +228,23 @@ async function renderBody(point, path, { root, dependencies, mermaid, routes, la
       (_, index, label) => `<figure class="viewer-graph" role="img" aria-label="${label}">${inline[index]}</figure>`);
 }
 
+/**
+ * Reads a canvas for the viewer. A `.canvas.md` lists point files; any other Visual Markdown document
+ * becomes a canvas too, with the steps of its `steps` blocks as points.
+ */
 export async function loadCanvas(file, { workspace = dirname(file), cached = new Map() } = {}) {
   const root = await realpath(workspace);
   const dependencies = new Set();
   const canvas = await checkedPath(root, await realpath(file), dependencies);
-  const input = await readFile(canvas, 'utf8');
-  const visual = readVisual(input).visual;
+  const source = await readFile(canvas, 'utf8');
+  const visual = readVisual(source).visual;
   const lang = visual?.lang === 'en' ? 'en' : 'de';
-  const { title, groups } = parseIndex(withoutFrontmatter(input));
+  const index = /\.canvas\.md$/i.test(file);
+  const steps = index ? { source, points: [] }
+    : extractSteps(source, { lang, inline: text => md.renderInline(text) });
+  const input = steps.source;
+  const { title, groups } = index ? parseIndex(withoutFrontmatter(input))
+    : { title: parseIndex(withoutFrontmatter(input)).title, groups: [] };
   const routes = new Map();
   for (const group of groups) {
     group.points = [];
@@ -264,13 +274,19 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
       }
       delete group.files;
     }
+    // Steps are points of the document itself; their text is already rendered and only needs cleaning.
+    for (const point of steps.points) {
+      let group = groups.find(candidate => candidate.title === point.topic);
+      if (!group) groups.push(group = { title: point.topic, points: [] });
+      group.points.push({ ...point, path: canvas, status: statusLabel(point.workflow, lang), html: clean(point.html, 'punkt-canvas') });
+    }
     // The canvas text itself, without its title: intro, notes, cards and diagrams around the point lists.
     const body = withoutFrontmatter(input).replace(/^\s*# [^\n]*\n?/, '');
-    html = await renderBody({ id: 'canvas', body }, canvas, {
+    html = await renderBody({ id: 'canvas', body, badges: visual?.badges }, canvas, {
       root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists: true,
     });
   } finally {
     await mermaid.close();
   }
-  return { title, groups, lang, dependencies, internal, visual, diagrams, html };
+  return { title, groups, lang, dependencies, internal, visual, diagrams, html, index };
 }

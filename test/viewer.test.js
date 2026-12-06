@@ -104,3 +104,30 @@ test('canvas text stays around the point lists, which become live list slots', a
   // Without JavaScript the slot is a plain list of links.
   assert.match(html, /<div id="read"[\s\S]*Einleitung vor allem[\s\S]*<a href="#punkt-one">Erster<\/a> · Im Review/);
 });
+
+test('a normal Visual Markdown document opens with its steps as points', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'doc.md');
+  await writeFile(file, [
+    '---', 'visual:', '  as-of: 2026-12-05', '  status: In Progress', '---', '# Vergabe', '', 'Einleitung.', '',
+    '## Nächste Schritte {#schritte updated=2026-12-05}', '', '```steps',
+    '- [x] lesen: Angebot neu lesen | updated: 2026-12-05',
+    '- [ ] senden: Datei schicken | priority: P1 | owner: Dennis | after: lesen | see: [Savings](#savings)',
+    '  Johannes will die Datei vorher an Accenture geben.',
+    '```', '', '## Savings {#savings}', '', 'Text.', '',
+  ].join('\n'));
+  const model = await loadCanvas(file);
+  assert.equal(model.title, 'Vergabe');
+  const points = model.groups.flatMap(group => group.points);
+  assert.deepEqual(points.map(point => [point.id, point.workflow, point.topic, point.line]),
+    [['lesen', 'done', 'Nächste Schritte', 13], ['senden', 'todo', 'Nächste Schritte', 14]]);
+  const senden = points[1];
+  assert.equal(senden.priority, 'P1');
+  assert.match(senden.html, /Johannes will die Datei/);
+  assert.match(senden.html, /data-point="lesen"/);
+  assert.match(senden.html, /href="#punkt-canvas--savings"/);
+  assert.match(model.html, /data-vm-points="lesen senden" data-vm-kind="steps"/);
+  assert.doesNotMatch(model.html, /vm-steps-head/);
+  assert.match(model.html, /id="punkt-canvas--savings"/);
+});

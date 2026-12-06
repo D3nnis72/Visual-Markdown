@@ -2,7 +2,9 @@ const vscode = require('vscode');
 const path = require('node:path');
 const { writeFile } = require('node:fs/promises');
 
+// Canvas files open in the viewer by default; any other Markdown file can be reopened in it.
 const viewType = 'visualMarkdown.canvas';
+const documentViewType = 'visualMarkdown.document';
 let renderer;
 function getRenderer() {
   renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js')])
@@ -21,7 +23,7 @@ class CanvasEditor {
     const file = document.uri.fsPath;
     const folder = path.dirname(file);
     const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? folder;
-    const { loadCanvas, renderPage, canvasContent, moveListItem, setWorkflow } = await getRenderer();
+    const { loadCanvas, renderPage, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem } = await getRenderer();
     const disposables = [];
     const watchers = new Map();
     let active = true;
@@ -111,13 +113,24 @@ class CanvasEditor {
           ready = true;
           updateView();
         } else if (message.type === 'source') {
-          const point = model?.groups.flatMap(group => group.points).find(candidate => candidate.id === message.pointId);
-          if (point) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(point.path), 'default');
+          const point = points().find(candidate => candidate.id === message.pointId);
+          if (point?.line) {
+            const position = new vscode.Position(point.line - 1, 0);
+            await vscode.window.showTextDocument(vscode.Uri.file(point.path), { selection: new vscode.Range(position, position), preview: false });
+          } else if (point) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(point.path), 'default');
         } else if (message.type === 'move') {
-          await write(document, text => moveListItem(text, message, pointOf));
+          const point = points().find(candidate => candidate.id === message.id);
+          await write(document, text => moveListItem(text, message, point?.kind === 'step' ? stepItem : linkedPoint(pointOf)));
         } else if (message.type === 'workflow') {
           const point = points().find(candidate => candidate.id === message.pointId);
-          if (point) await write(await vscode.workspace.openTextDocument(vscode.Uri.file(point.path)), text => setWorkflow(text, message.workflow));
+          if (point?.kind === 'step') await write(document, text => setStepWorkflow(text, point.id, message.workflow));
+          else if (point) await write(await vscode.workspace.openTextDocument(vscode.Uri.file(point.path)), text => setWorkflow(text, message.workflow));
+        } else if (message.type === 'open') {
+          let name;
+          try { name = decodeURIComponent(String(message.href).split(/[?#]/, 1)[0]); } catch { return; }
+          const target = vscode.Uri.file(path.resolve(folder, name));
+          if (!/\.md$/i.test(target.fsPath)) return;
+          await vscode.commands.executeCommand('vscode.openWith', target, /\.canvas\.md$/i.test(target.fsPath) ? viewType : documentViewType);
         } else if (message.type === 'export') {
           const target = await vscode.window.showSaveDialog({
             defaultUri: vscode.Uri.file(file.replace(/\.canvas\.md$/, '.html')),
@@ -146,8 +159,10 @@ class CanvasEditor {
 }
 
 function activate(context) {
-  context.subscriptions.push(vscode.window.registerCustomEditorProvider(viewType, new CanvasEditor(),
-    { supportsMultipleEditorsPerDocument: true }));
+  for (const type of [viewType, documentViewType]) {
+    context.subscriptions.push(vscode.window.registerCustomEditorProvider(type, new CanvasEditor(),
+      { supportsMultipleEditorsPerDocument: true }));
+  }
 }
 
 module.exports = { activate };

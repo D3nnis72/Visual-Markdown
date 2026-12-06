@@ -29,10 +29,13 @@ export function canvasContent(canvas) {
     internal: Boolean(canvas.internal),
     topics: canvas.groups.map(group => group.title),
     html: canvas.html ?? '',
+    status: canvas.visual?.status ?? null,
+    asOf: /^\d{4}-\d{2}-\d{2}$/.test(canvas.visual?.['as-of'] ?? '') ? canvas.visual['as-of'] : null,
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),
     points: canvas.groups.flatMap(group => group.points.map(point => ({
       id: point.id, title: point.title, workflow: point.workflow, status: point.status,
       topic: group.title, updated: point.updated, html: point.html,
+      ...(point.kind === 'step' ? { kind: 'step', priority: point.priority, owner: point.owner } : {}),
     }))),
   };
 }

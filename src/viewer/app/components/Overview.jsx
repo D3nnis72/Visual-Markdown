@@ -1,5 +1,6 @@
 import { FileText, Rows3 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { Tooltip } from '../ui/tooltip.jsx';
 import { DisplayOptions } from './DisplayOptions.jsx';
@@ -39,7 +40,9 @@ export function OverviewHeader({ data, t, view, update }) {
       <div className="mb-6 px-3">
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.02em] text-foreground">{data.title}</h1>
         <p className="mt-1.5 text-[13px] text-muted-foreground">
-          <span className="font-mono">{data.points.length}</span> {t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}
+          {data.status && <span className="text-foreground/80">{data.status} · </span>}
+          {data.asOf && <span>{t.asOf} <span className="font-mono">{formatDate(data.asOf, data.lang)}</span> · </span>}
+          <span className="font-mono">{data.points.length}</span> {data.points.every(point => point.kind === 'step') && data.points.length ? t.stepsLabel : t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}
         </p>
       </div>
       <div className="mb-8 flex items-center justify-between gap-2 px-1">

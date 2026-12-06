@@ -2,13 +2,14 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
+import { PriorityIcon } from './PointView.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
 
 const ease = [0.2, 0.65, 0.3, 1];
 const DRAG_TYPE = 'application/x-vm-point';
 
-function Row({ point, view, lang, selected, onOpen, onHover, drag }) {
+function Row({ point, view, lang, selected, onOpen, onHover, drag, list, idWidth }) {
   const ref = useRef(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -27,11 +28,11 @@ function Row({ point, view, lang, selected, onOpen, onHover, drag }) {
         event.dataTransfer.effectAllowed = 'move';
         event.dataTransfer.setData(DRAG_TYPE, point.id);
         event.dataTransfer.setData('text/plain', point.title);
-        drag.start(point.id);
+        drag.start(point.id, list);
       })}
       onDragEnd={drag && (() => drag.end())}
       onDragOver={drag && (event => {
-        if (!drag.id || drag.id === point.id) return;
+        if (!drag.id || drag.id === point.id || (drag.list !== list && point.kind === 'step')) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = 'move';
         const box = event.currentTarget.getBoundingClientRect();
@@ -53,8 +54,9 @@ function Row({ point, view, lang, selected, onOpen, onHover, drag }) {
       )}
     >
       {target && <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-primary', target === 'before' ? 'top-0' : 'bottom-0')} />}
-      {view.props.id && <span className="w-[76px] shrink-0 truncate font-mono text-[12px] text-subtle-foreground max-sm:hidden">{point.id.toUpperCase()}</span>}
+      {view.props.id && <span style={{ width: idWidth }} className="shrink-0 truncate font-mono text-[12px] text-subtle-foreground max-sm:hidden">{point.id.toUpperCase()}</span>}
       {view.props.status && <StatusIcon workflow={point.workflow} />}
+      {point.priority && <PriorityIcon priority={point.priority} className="-mr-1" />}
       <span className="min-w-0 flex-1 truncate text-[14px] text-foreground">{point.title}</span>
       {view.props.status && <span className="w-[92px] shrink-0 truncate text-[12.5px] text-muted-foreground max-sm:hidden">{point.status}</span>}
       {view.props.updated && <span className="w-14 shrink-0 text-right font-mono text-[12px] text-subtle-foreground">{formatDate(point.updated, lang)}</span>}
@@ -65,6 +67,8 @@ function Row({ point, view, lang, selected, onOpen, onHover, drag }) {
 /** A point list inside the canvas text: same rows wherever the author put the list. */
 function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   const rows = ids.map(id => points.get(id)).filter(point => point && shown.has(point.id));
+  // Long step ids like "savings-by-line" get the room they need, up to a limit.
+  const idWidth = `${Math.min(20, Math.max(9, ...ids.map(id => id.length))) + 1}ch`;
   return (
     <div role="list" className="vm-point-list my-4">
       <AnimatePresence initial={false}>
@@ -78,7 +82,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
             transition={{ duration: 0.16, ease }}
             className="overflow-hidden border-b border-border/70 first:border-t"
           >
-            <Row point={point} selected={selectedId === point.id} {...rest} />
+            <Row point={point} selected={selectedId === point.id} idWidth={idWidth} {...rest} />
           </motion.div>
         ))}
       </AnimatePresence>
@@ -87,7 +91,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, scrollRef, restoreScroll, header }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -106,11 +110,16 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
   const rest = data.points.filter(point => !placed.has(point.id)).map(point => point.id);
 
   const [dragging, setDragging] = useState(null);
+  const [dragList, setDragList] = useState(null);
   const [over, setOver] = useState(null);
   const drag = onMove ? {
     id: dragging,
+    list: dragList,
     over,
-    start: id => setDragging(id),
+    start: (id, list) => {
+      setDragging(id);
+      setDragList(list);
+    },
     end: () => {
       setDragging(null);
       setOver(null);
@@ -132,8 +141,10 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
         html={html}
         onOpenPoint={onOpen}
         className="vm-canvas-text"
+        onAnchor={onAnchor}
+        onFile={onFile}
         renderSlot={ids => (
-          <PointRows ids={lists[ids[0]] ?? []} {...rowProps} drag={drag} selectedId={selected} />
+          <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />
         )}
       />
       {rest.length > 0 && (

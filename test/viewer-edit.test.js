@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { moveListItem, setWorkflow } from '../src/viewer/edit.js';
+import { linkedPoint, moveListItem, setStepWorkflow, setWorkflow, stepItem } from '../src/viewer/edit.js';
 import { movePoint } from '../src/viewer/app/model.js';
 
 const canvas = `# Paket
@@ -18,7 +18,7 @@ Intro mit einem [Link](punkte/a.md) im Text.
 1. [C](punkte/c.md)
 2. [D](<punkte/d.md>)
 `;
-const pointOf = href => /punkte\/(\w)\.md$/.exec(href)?.[1];
+const pointOf = linkedPoint(href => /punkte\/(\w)\.md$/.exec(href)?.[1]);
 
 test('a point moves to another list with its note and takes over the numbered marker', () => {
   const moved = moveListItem(canvas, { id: 'b', target: 'd', position: 'before' }, pointOf);
@@ -75,4 +75,27 @@ test('the viewer applies the same move to its data before the file comes back', 
   assert.match(moved.html, /data-vm-points="a".*data-vm-points="c b d"/);
   assert.equal(moved.points.find(point => point.id === 'b').topic, 'Zwei');
   assert.equal(movePoint(data, { id: 'a', target: 'x', position: 'before' }), data);
+});
+
+const steps = `## Schritte
+
+\`\`\`steps
+- [ ] eins: Erster Schritt | owner: Dennis | waiting-for: Antwort von SLB | updated: 2026-12-04
+  Beschreibung von eins.
+- [~] zwei: Zweiter Schritt | workflow: review | after: eins
+- [x] drei: Dritter Schritt
+\`\`\`
+`;
+
+test('a step changes its checkbox and keeps a workflow field only where the checkbox is not enough', () => {
+  assert.match(setStepWorkflow(steps, 'eins', 'in-progress'), /- \[~\] eins: Erster Schritt \| owner: Dennis \| updated: 2026-12-04\n/);
+  assert.match(setStepWorkflow(steps, 'eins', 'on-hold'), /- \[!\] eins: Erster Schritt \| owner: Dennis \| waiting-for: Antwort von SLB \| updated: 2026-12-04\n/);
+  assert.match(setStepWorkflow(steps, 'zwei', 'done'), /- \[x\] zwei: Zweiter Schritt \| after: eins\n/);
+  assert.match(setStepWorkflow(steps, 'drei', 'backlog'), /- \[ \] drei: Dritter Schritt \| workflow: backlog\n/);
+  assert.equal(setStepWorkflow(steps, 'vier', 'done'), null);
+});
+
+test('a step moves with its description inside its block', () => {
+  assert.match(moveListItem(steps, { id: 'eins', target: 'drei', position: 'after' }, stepItem),
+    /- \[~\] zwei: .*\n- \[x\] drei: Dritter Schritt\n- \[ \] eins: .*\n  Beschreibung von eins\.\n```/);
 });

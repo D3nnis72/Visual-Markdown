@@ -176,6 +176,11 @@ body.vscode-dark {
 
   /* Listen */
   ul, ol { padding-left: 1.7em; margin: 0.2em 0; }
+  /* Ausdrücklich, weil CSS-Resets im Viewer die Aufzählungszeichen sonst entfernen. */
+  ul { list-style: disc; }
+  ol { list-style: decimal; }
+  ul ul { list-style: circle; }
+  li::marker { color: var(--vm-muted); }
   li { padding: 3px 0; }
   li > p { padding: 0; }
 
