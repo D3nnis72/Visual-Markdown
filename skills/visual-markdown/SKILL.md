@@ -11,6 +11,28 @@ These paths are relative to the repo root. The skill directory is usually a syml
 
 Not for knowledge docs that mainly agents read: those stay plain Markdown.
 
+## Shape the page before you write it
+
+People read the page top to bottom in the preview, and as a canvas in the viewer: the `##` headings form its outline, every `steps` entry becomes a row that opens its own page, and a row shows only about 60 characters of the title. Pick the shape by what the reader does with the page:
+
+| Reader's job | Shape |
+| --- | --- |
+| Follow work until it is done | Opening paragraph, then one `steps` block per group of work. Detail sections only for what a step's description cannot hold |
+| Understand a result or decide | Opening paragraph with the answer, then sections in the order result, reasons, details, next steps, sources |
+| Look up one of several similar units, such as tickets, suppliers or findings | Overview table that links to one `##` section per unit. Every unit section uses the same subheadings in the same order |
+| Work through items that each need a page of their own, with charts, screenshots or discussion | `.canvas.md` with one point file per item, see the README section Canvas-Viewer |
+
+Then build the page in this order:
+
+1. The title names the question or the result: "Was bei der Vergabe in Lio noch fehlt", not "Vergabe".
+2. The opening paragraph gives the answer, what blocks it, what remains and who decides. A reader who stops after it knows where things stand.
+3. A `##` heading states its section's finding when it has one ("Savings: Lio misst die Teilvergabe nicht"), so the outline reads as a summary. Plain topic headings only for neutral parts such as next steps and sources. Four to ten `##` sections; finer structure goes into `###`.
+4. Each fact appears in one form. A set of numbers is one table with its chart, not also a row of KPIs. A decision is one card with its options and who decides; the step that obtains the decision links to the card in `see:` and does not restate it.
+5. A step title puts the distinguishing words first and fits in about 60 characters. What all entries of a block share, such as the product or page, goes into the page title or the heading above the block.
+6. A next action that every entry shares, such as "file after approval", is one step of its own instead of the same `next:` on each entry.
+7. The `glossary` holds only terms a team reader would not know, at most about eight. General words such as CHF or daily rate stay out.
+8. A page written in English sets `lang: en`.
+
 ## Pick the block by the content
 
 | Content | Block |
@@ -44,7 +66,7 @@ The opening paragraph names the overall goal, the current obstacle and what rema
 
 Use this recipe for problem and review lists:
 
-1. **Title: `<Agent or product> → <page or section>: <concrete problem>`.** This arrow form is for problem and review lists only; ordinary tasks name their outcome. Use the actual names from the interface. For tasks, put the concrete outcome after the colon. If a screenshot does not identify the page, say that its exact location is not yet confirmed and use only the known area.
+1. **Title: `<Agent or product> → <page or section>: <concrete problem>`.** This arrow form is for problem and review lists only; ordinary tasks name their outcome. Use the actual names from the interface. Leave out the parts every entry of the block shares and name them in the heading above the block, so the title fits a viewer row (see Shape the page). For tasks, put the concrete outcome after the colon. If a screenshot does not identify the page, say that its exact location is not yet confirmed and use only the known area.
 2. **Description: problem, consequence and desired result.** Explain what happens and why it matters in two or three short sentences. This is the expanded “Description”, separate from the current work state.
 3. **Current status:** put the latest established working state in `status:`, separate from the problem description and `next:`. This stays visible even when collapsed. Name what has been investigated, assigned, implemented, released and tested as applicable, what remains and which facts are unknown. Include the evidence date and environment for a reported release or test; a reported “live” fix without an environment does not establish production. If a ticket or concrete result exists, link it directly in `status` and update this field with `updated` whenever work progresses. A created ticket alone does not mean implementation has started. Every running step needs a concrete status naming what is done and what keeps it running; for other steps without it, the renderer shows the computed state.
 4. **Action and evidence:** put a distinct next action in `next:`, the next responsible person in `owner:`, their relation to the reader in `responsibility:`, progress in `workflow:`, and a linked ticket with its checked `ticket-status` and `ticket-owner`, and details or evidence in `see:`. These supplement the problem and desired result. An agreement about who may work on it is not the problem description.
