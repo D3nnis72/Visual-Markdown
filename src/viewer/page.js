@@ -31,6 +31,7 @@ export function canvasContent(canvas) {
     html: canvas.html ?? '',
     sections: canvas.sections ?? [],
     lines: canvas.lines ?? 0,
+    pages: canvas.pages ?? [],
     status: canvas.visual?.status ?? null,
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(canvas.visual?.['as-of'] ?? '') ? canvas.visual['as-of'] : null,
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),
@@ -49,8 +50,10 @@ function readingView(canvas) {
     ids.split(' ').map(decodeURIComponent).map(id => points.get(id)).filter(Boolean)
       .map(point => `<li><a href="#${anchor(point.id)}">${esc(point.title)}</a> · ${esc(point.status)}</li>`).join('')
   }</ul>`);
+  // Without JavaScript the subpages follow the text, each under its own heading again.
+  const pages = (canvas.pages ?? []).map(page => `<section id="${page.headingId}"><h2>${esc(page.title)}</h2>${page.html}</section>`).join('');
   return `<h1>${esc(canvas.title)}</h1>
-    ${lists}
+    ${lists}${pages}
     ${canvas.groups.map(group => group.points.map(point => `<article id="${anchor(point.id)}" data-note="${esc(point.id)}" data-workflow="${point.workflow}">
       <div class="viewer-note-head"><h2>${esc(point.title)}</h2><span class="viewer-state">${statusIcon(point.workflow)} ${esc(point.status)}</span></div>
       <div class="viewer-prose">${point.html}</div>

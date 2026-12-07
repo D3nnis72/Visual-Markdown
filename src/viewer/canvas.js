@@ -251,6 +251,38 @@ function outline(html) {
   return { html: text, sections };
 }
 
+/**
+ * A document of similar units, such as tickets or suppliers, has an overview table that links to one `##` section per
+ * unit. The viewer shows each such section as a page of its own, so the document itself stays short: intro, table,
+ * next steps. The file does not change. A section only becomes a page when the table links at least two of them,
+ * and never when it holds a point list, which only the document view can show.
+ */
+export function splitPages(html, sections) {
+  const linked = new Set();
+  for (const [table] of html.matchAll(/<table[\s\S]*?<\/table>/g)) {
+    for (const link of table.matchAll(/<a href="#punkt-canvas--([^"]+)"/g)) linked.add(link[1]);
+  }
+  const heads = Array.from(html.matchAll(/(?:<div id="punkt-canvas--([^"]+)" class="vm-anchor"><\/div>\s*)?<h2 id="(punkt-canvas--[^"]+)">([\s\S]*?)<\/h2>/g));
+  const candidates = heads.map((head, index) => {
+    const id = head[1] ?? head[2].slice('punkt-canvas--'.length);
+    const end = heads[index + 1]?.index ?? html.length;
+    // A rule before the next heading separates the document's parts; it stays in the document.
+    const segment = html.slice(head.index, end).replace(/\s*<hr\s*\/?>\s*$/, '');
+    return { id, headingId: head[2], title: plain(head[3]), start: head.index, end: head.index + segment.length, segment, body: segment.slice(head[0].length) };
+  }).filter(candidate => (linked.has(candidate.id) || linked.has(candidate.headingId.slice('punkt-canvas--'.length))) && !candidate.segment.includes('data-vm-points'));
+  if (candidates.length < 2) return { html, sections, pages: [] };
+  let text = html;
+  for (const candidate of [...candidates].reverse()) text = text.slice(0, candidate.start) + text.slice(candidate.end);
+  const ids = new Map(candidates.flatMap(candidate => [[candidate.id, candidate.id], [candidate.headingId.slice('punkt-canvas--'.length), candidate.id]]));
+  text = text.replace(/<a href="#punkt-canvas--([^"]+)"/g, (match, id) => ids.has(id) ? `<a class="vm-page-link" href="#punkt-canvas--${id}"` : match);
+  const pages = candidates.map(({ id, headingId, title, body }) => ({ id, headingId, title, html: body }));
+  const pageOf = section => candidates.find(candidate => candidate.headingId === section.id || candidate.segment.includes(`id="${section.id}"`))?.id;
+  return { html: text, sections: sections.map(section => {
+    const page = pageOf(section);
+    return page ? { ...section, page } : section;
+  }), pages };
+}
+
 const words = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 /**
@@ -315,6 +347,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   let internal = isInternal(visual);
   let html = '';
   let sections = [];
+  let pages = [];
   try {
     for (const group of groups) {
       for (const point of group.points) {
@@ -340,8 +373,9 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
     await mermaid.close();
   }
   sections = sectionLines(source, sections);
+  ({ html, sections, pages } = splitPages(html, sections));
   const lines = source.split(/\r?\n/).length;
-  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, index, lines };
+  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, pages, index, lines };
 }
 
 /**

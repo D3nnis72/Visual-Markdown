@@ -8,6 +8,7 @@ import { ExportMenu } from './components/ExportMenu.jsx';
 import { FeedbackContext, FeedbackDialog } from './components/Feedback.jsx';
 import { Lightbox, MediaContext } from './components/Lightbox.jsx';
 import { ScrollAids } from './components/ScrollAids.jsx';
+import { SubPage } from './components/SubPage.jsx';
 import { ViewMenu } from './components/ViewMenu.jsx';
 import { WIDTHS, nextZoom, outlineLayout } from './view.js';
 import { OverviewControls, OverviewHeader } from './components/Overview.jsx';
@@ -83,8 +84,12 @@ export function App({ initial }) {
   }, [groups, view.collapsed, view.layout, data, shown]);
   const point = route.view === 'point' ? data.points.find(candidate => candidate.id === route.id) : null;
   const position = point ? visible.findIndex(candidate => candidate.id === point.id) : -1;
+  // Unit sections of the document, such as tickets, open as pages of their own.
+  const pages = useMemo(() => data.pages ?? [], [data.pages]);
+  const subPage = route.view === 'page' ? pages.find(candidate => candidate.id === route.id) : null;
+  const pageIndex = subPage ? pages.indexOf(subPage) : -1;
 
-  const go = useCallback((next, how = next.view === 'point' ? 'forward' : 'back') => {
+  const go = useCallback((next, how = next.view === 'point' || next.view === 'page' ? 'forward' : 'back') => {
     if (route.view === 'list' && scrollRef.current) listScroll.current = scrollRef.current.scrollTop;
     if (next.view === 'list' && route.view === 'point') setSelected(route.id);
     setDirection(how);
@@ -101,6 +106,13 @@ export function App({ initial }) {
   // A section anchor from a point page: back to the canvas text, then scroll there once it is rendered.
   const pendingAnchor = useRef(null);
   const openAnchor = useCallback(id => {
+    const bare = id.replace(/^punkt-canvas--/, '');
+    const inPage = (data.sections ?? []).find(section => section.id === id)?.page;
+    const target = pages.find(candidate => candidate.id === bare || candidate.headingId === id || candidate.id === inPage);
+    if (target) {
+      if (!(route.view === 'page' && route.id === target.id)) go({ view: 'page', id: target.id });
+      return;
+    }
     // A folded section opens when something inside it is the target.
     const sections = data.sections ?? [];
     const at = sections.findIndex(section => section.id === id || section.id.endsWith('--' + id));
@@ -113,7 +125,7 @@ export function App({ initial }) {
     pendingAnchor.current = id;
     update({ layout: 'canvas' });
     go({ view: 'list' }, 'back');
-  }, [go, update, route.view, view.layout, view.folded, data.sections]);
+  }, [go, update, route, view.layout, view.folded, data.sections, pages]);
 
   const copyLink = useCallback((id, title) => {
     if (editor) editor.postMessage({ type: 'copyLink', id, title });
@@ -175,6 +187,10 @@ export function App({ initial }) {
     setData(current => setPointWorkflow(current, id, workflow));
     editor.postMessage({ type: 'workflow', pointId: id, workflow });
   }, []);
+  const stepPage = useCallback(delta => {
+    const target = pages[pageIndex + delta];
+    if (target) go({ view: 'page', id: target.id }, delta < 0 ? 'back' : 'forward');
+  }, [pages, pageIndex, go]);
   const step = useCallback(delta => {
     const target = visible[position + delta];
     if (target) go({ view: 'point', id: target.id }, delta < 0 ? 'back' : 'forward');
@@ -212,11 +228,11 @@ export function App({ initial }) {
 
   // A point that disappears after an edit sends the view back to the list.
   useEffect(() => {
-    if (route.view === 'point' && !point) {
+    if ((route.view === 'point' && !point) || (route.view === 'page' && !subPage)) {
       setRoute({ view: 'list' });
       setNotice(t.unavailable);
     }
-  }, [route, point, t]);
+  }, [route, point, subPage, t]);
 
   useEffect(() => {
     if (route.view !== 'list' && scrollRef.current) scrollRef.current.scrollTop = 0;
@@ -275,7 +291,12 @@ export function App({ initial }) {
         setMenu(true);
         return;
       }
-      if (route.view === 'point') {
+      if (route.view === 'page') {
+        if (key === 'Escape') go({ view: 'list' });
+        else if (key === 'ArrowDown' || key === 'j') stepPage(1);
+        else if (key === 'ArrowUp' || key === 'k') stepPage(-1);
+        else return;
+      } else if (route.view === 'point') {
         if (key === 'Escape') go({ view: 'list' });
         else if (key === 's' && editor) document.getElementById('status-menu')?.click();
         else if (key === 'ArrowDown' || key === 'j') step(1);
@@ -294,10 +315,10 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage]);
 
   const reading = route.view === 'reading';
-  const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
+  const screen = reading ? 'reading' : point ? 'point:' + point.id : subPage ? 'page:' + subPage.id : 'list';
 
   return (
     <MotionConfig reducedMotion="user">
@@ -308,8 +329,8 @@ export function App({ initial }) {
         <div className="vm-app vm-screen vm-glow flex h-dvh flex-col bg-background text-foreground antialiased">
           <header className="relative z-20 grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 border-b border-border px-4">
             <nav id="breadcrumb" aria-label={t.back} className="flex min-w-0 items-center gap-1.5 text-[13px]">
-              {point || reading ? (
-                <button type="button" id="back" onClick={() => go({ view: 'list' }, point ? 'back' : 'fade')} className="truncate text-muted-foreground transition-colors hover:text-foreground">
+              {point || reading || subPage ? (
+                <button type="button" id="back" onClick={() => go({ view: 'list' }, reading ? 'fade' : 'back')} className="truncate text-muted-foreground transition-colors hover:text-foreground">
                   {data.title}
                 </button>
               ) : (
@@ -318,6 +339,10 @@ export function App({ initial }) {
               {point && <>
                 <span className="text-subtle-foreground">/</span>
                 <span id="point-id" aria-current="page" className="shrink-0 font-mono text-[12px] text-foreground">{point.id.toUpperCase()}</span>
+              </>}
+              {subPage && <>
+                <span className="text-subtle-foreground">/</span>
+                <span id="page-crumb" aria-current="page" className="min-w-[6ch] truncate text-foreground">{subPage.title}</span>
               </>}
               {reading && <>
                 <span className="text-subtle-foreground">/</span>
@@ -336,6 +361,17 @@ export function App({ initial }) {
               <Kbd className="max-sm:hidden">⌘K</Kbd>
             </button>
             <div className="flex items-center justify-end gap-1">
+              {subPage && pages.length > 1 && (
+                <div id="page-nav" className="mr-1 flex items-center gap-0.5">
+                  <span className="mr-1.5 font-mono text-[11px] text-subtle-foreground">{pageIndex + 1}/{pages.length}</span>
+                  <Tooltip content={t.previousPage} shortcut="↑">
+                    <Button size="icon" aria-label={t.previousPage} disabled={pageIndex <= 0} onClick={() => stepPage(-1)}><ChevronUp /></Button>
+                  </Tooltip>
+                  <Tooltip content={t.nextPage} shortcut="↓">
+                    <Button size="icon" aria-label={t.nextPage} disabled={pageIndex >= pages.length - 1} onClick={() => stepPage(1)}><ChevronDown /></Button>
+                  </Tooltip>
+                </div>
+              )}
               {point && visible.length > 1 && position >= 0 && (
                 <div id="point-nav" className="mr-1 flex items-center gap-0.5">
                   <span className="mr-1.5 font-mono text-[11px] text-subtle-foreground">{position + 1}/{visible.length}</span>
@@ -365,9 +401,9 @@ export function App({ initial }) {
                 </Tooltip>
               )}
               {editor && <ExportMenu t={t} onExport={exportAs} />}
-              {(point || reading) && (
+              {(point || reading || subPage) && (
                 <Tooltip content={t.close} shortcut="Esc">
-                  <Button size="icon" id="close" aria-label={t.close} className="ml-1" onClick={() => go({ view: 'list' }, point ? 'back' : 'fade')}><X /></Button>
+                  <Button size="icon" id="close" aria-label={t.close} className="ml-1" onClick={() => go({ view: 'list' }, reading ? 'fade' : 'back')}><X /></Button>
                 </Tooltip>
               )}
             </div>
@@ -400,7 +436,9 @@ export function App({ initial }) {
             <div style={{ zoom: view.zoom }}>
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div key={screen} custom={direction} variants={page} initial="initial" animate="animate" exit="exit">
-                {point ? (
+                {subPage ? (
+                  <SubPage page={subPage} data={data} t={t} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} />
+                ) : point ? (
                   <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} onWorkflow={editor ? changeWorkflow : null} />
                 ) : reading ? (
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />

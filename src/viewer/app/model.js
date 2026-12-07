@@ -42,6 +42,9 @@ export function buildGroups(data, view) {
 
 export function parseHash(hash) {
   if (hash === '#lesen') return { view: 'reading' };
+  if (hash.startsWith('#seite-')) {
+    try { return { view: 'page', id: decodeURIComponent(hash.slice('#seite-'.length)) }; } catch { /* Invalid link. */ }
+  }
   if (hash.startsWith('#punkt-')) {
     try { return { view: 'point', id: decodeURIComponent(hash.slice('#punkt-'.length)) }; } catch { /* Invalid link. */ }
   }
@@ -49,6 +52,7 @@ export function parseHash(hash) {
 }
 
 export const routeHash = route => route.view === 'point' ? '#punkt-' + encodeURIComponent(route.id)
+  : route.view === 'page' ? '#seite-' + encodeURIComponent(route.id)
   : route.view === 'reading' ? '#lesen' : '#';
 
 /**

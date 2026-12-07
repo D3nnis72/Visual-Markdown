@@ -159,3 +159,6 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
 
 /* With the outline as a column on the right, the button back to the top moves out of its way. */
 body:has(#outline:not([data-placement="side"])) #to-top { right: 292px; }
+
+/* On a subpage the section meta line sits right under the title. */
+.vm-app .markdown-preview.markdown-preview.vm-sub-page > .vm-section-meta:first-child { margin-top: 0; }

@@ -1,4 +1,4 @@
-import { ChevronRight, X } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -9,7 +9,8 @@ import { cn } from '../lib.js';
  * folded sections marked. It lives in a portal, so neither the text zoom nor page transitions move it.
  */
 export function Outline({ sections, t, scrollRef, onSection, placement, folded = [], onClose }) {
-  const items = useMemo(() => sections.filter(section => section.level <= 3), [sections]);
+  // A subpage shows as one entry that opens it; its own headings belong to that page.
+  const items = useMemo(() => sections.filter(section => section.level <= 3 && !(section.page && section.level === 3)), [sections]);
   const [active, setActive] = useState(null);
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -93,7 +94,8 @@ export function Outline({ sections, t, scrollRef, onSection, placement, folded =
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate">{section.title}</span>
-                  {section.folded && !section.child && <ChevronRight aria-label={t.folded} className="size-3 shrink-0 text-subtle-foreground" />}
+                  {section.page && <ArrowUpRight aria-label={t.subPage} className="size-3 shrink-0 text-subtle-foreground" />}
+                  {section.folded && !section.child && !section.page && <ChevronRight aria-label={t.folded} className="size-3 shrink-0 text-subtle-foreground" />}
                 </button>
               </li>
             ))}

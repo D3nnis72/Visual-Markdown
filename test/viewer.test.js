@@ -211,3 +211,36 @@ test('headings inside a rendered block do not become sections', async t => {
   const model = await loadCanvas(file);
   assert.deepEqual(model.sections.map(section => section.title), ['Beispiel']);
 });
+
+test('sections an overview table links to open as pages of their own', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'tickets.md');
+  await writeFile(file, ['---', 'visual:', '  lang: en', '---', '# Tickets', '', 'Intro.', '', '## Overview {#overview}', '',
+    '| Ticket | What |', '| --- | --- |', '| [A](#ticket-a) | one |', '| [B](#ticket-b) | two |', '', '## Next steps', '', 'Later.', '', '---', '',
+    '## Ticket A: first {#ticket-a updated=2026-12-06}', '', '### Problem', '', 'A breaks. See [B](#ticket-b).', '',
+    '## Ticket B: second {#ticket-b}', '', '### Problem', '', 'B breaks.', ''].join('\n'));
+  const model = await loadCanvas(file);
+  assert.deepEqual(model.pages.map(page => [page.id, page.title]), [['ticket-a', 'Ticket A: first'], ['ticket-b', 'Ticket B: second']]);
+  assert.doesNotMatch(model.html, /A breaks/);
+  assert.match(model.html, /Later\./);
+  assert.match(model.html, /<hr/);
+  assert.match(model.html, /class="vm-page-link" href="#punkt-canvas--ticket-a"/);
+  assert.match(model.pages[0].html, /A breaks/);
+  assert.doesNotMatch(model.pages[0].html, /<h2/);
+  const problems = model.sections.filter(section => section.title === 'Problem');
+  assert.deepEqual(problems.map(section => section.page), ['ticket-a', 'ticket-b']);
+  assert.equal(model.sections.find(section => section.title === 'Next steps').page, undefined);
+  // Without JavaScript the pages follow the text.
+  assert.match(await renderPage(model), /<div id="read"[\s\S]*Ticket A: first[\s\S]*A breaks/);
+});
+
+test('a single linked section stays in the document', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'one.md');
+  await writeFile(file, '# Doc\n\n| Part |\n| --- |\n| [A](#a) |\n\n## A {#a}\n\nText.\n');
+  const model = await loadCanvas(file);
+  assert.equal(model.pages.length, 0);
+  assert.match(model.html, /Text\./);
+});

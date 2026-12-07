@@ -19,7 +19,7 @@ People read the page top to bottom in the preview, and as a canvas in the viewer
 | --- | --- |
 | Follow work until it is done | Opening paragraph, then one `steps` block per group of work. Detail sections only for what a step's description cannot hold |
 | Understand a result or decide | Opening paragraph with the answer, then sections in the order result, reasons, details, next steps, sources |
-| Look up one of several similar units, such as tickets, suppliers or findings | Overview table that links to one `##` section per unit, each with the same subheadings in the same order |
+| Look up one of several similar units, such as tickets, suppliers or findings | Overview table that links to one `##` section per unit, each with the same subheadings in the same order. The viewer opens each linked section as its own page, so everything about a unit goes into its section and the part above keeps only the answer, the table and the next steps |
 | Work through items that each need a page of their own | `.canvas.md` with one point file per item, see the README section Canvas-Viewer |
 
 1. The title names the question or the result: "Was bei der Vergabe in Lio noch fehlt", not "Vergabe".
