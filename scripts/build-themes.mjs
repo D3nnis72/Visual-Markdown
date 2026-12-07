@@ -77,6 +77,13 @@ export function palette(t) {
   p.placeholder = ensure(t.faint, bg, MIN_LINE_NUMBER, t.muted);
   // Missing in style.less: a cyan for the terminal, mixed from the code slate and the success green.
   p.cyan = mix(t['kind-code'], t.success, 0.5);
+  // Missing too: a tone for floating panels (quick open, menus, hovers, notifications).
+  // It sits one step off the page so VS Code's frosted glass (workbench.modernUIFrostedGlass) has something to show,
+  // and the glass panels get a little transparency on top of VS Code's own 92 %.
+  p.overlay = dark ? mix(t.page, t.text, 0.1) : t.surface;
+  p.overlayBorder = dark ? mix(t['border-strong'], t.text, 0.08) : t['border-strong'];
+  p.glass = alpha(p.overlay, dark ? 0.9 : 0.88);
+  p.overlaySelection = alpha(t.text, dark ? 0.09 : 0.06);
   p.dark = dark;
   return p;
 }
@@ -93,7 +100,7 @@ function colors(p) {
     focusBorder: alpha(p.accent, 0.55),
     'icon.foreground': p.muted,
     'selection.background': alpha(p.accent, 0.3),
-    'widget.border': p.border,
+    'widget.border': p.overlayBorder,
     'widget.shadow': shadow,
     'sash.hoverBorder': alpha(p.accent, 0.6),
     'textLink.foreground': p.link,
@@ -187,7 +194,7 @@ function colors(p) {
     'breadcrumb.foreground': p.muted,
     'breadcrumb.focusForeground': p.text,
     'breadcrumb.activeSelectionForeground': p.text,
-    'breadcrumbPicker.background': p.surface,
+    'breadcrumbPicker.background': p.overlay,
 
     'editor.background': p.page,
     'editor.foreground': p.text,
@@ -240,24 +247,24 @@ function colors(p) {
     'editorOverviewRuler.warningForeground': p.warning,
     'editorOverviewRuler.findMatchForeground': alpha(p.warning, 0.7),
     'editorOverviewRuler.selectionHighlightForeground': alpha(p.accent, 0.5),
-    'editorWidget.background': p.surface,
+    'editorWidget.background': p.overlay,
     'editorWidget.foreground': p.text,
-    'editorWidget.border': p.border,
-    'editorSuggestWidget.background': p.surface,
-    'editorSuggestWidget.border': p.border,
+    'editorWidget.border': p.overlayBorder,
+    'editorSuggestWidget.background': p.overlay,
+    'editorSuggestWidget.border': p.overlayBorder,
     'editorSuggestWidget.foreground': p.text,
-    'editorSuggestWidget.selectedBackground': p.active,
+    'editorSuggestWidget.selectedBackground': p.overlaySelection,
     'editorSuggestWidget.selectedForeground': p.text,
     'editorSuggestWidget.highlightForeground': p.keyword,
     'editorSuggestWidget.focusHighlightForeground': p.keyword,
-    'editorHoverWidget.background': p.surface,
-    'editorHoverWidget.border': p.border,
+    'editorHoverWidget.background': p.glass,
+    'editorHoverWidget.border': p.overlayBorder,
     'editorStickyScroll.background': p.page,
     'editorStickyScrollHover.background': p.hover,
     'editorStickyScroll.shadow': shadow,
     'editorInlayHint.background': alpha(p.muted, 0.12),
     'editorInlayHint.foreground': p.muted,
-    'editorMarkerNavigation.background': p.surface,
+    'editorMarkerNavigation.background': p.overlay,
     'peekView.border': alpha(p.accent, 0.5),
     'peekViewEditor.background': p.surface,
     'peekViewEditorGutter.background': p.surface,
@@ -308,10 +315,10 @@ function colors(p) {
     'badge.background': p.active,
     'badge.foreground': p.text,
     'progressBar.background': p.accent,
-    'quickInput.background': p.surface,
+    'quickInput.background': p.glass,
     'quickInput.foreground': p.text,
-    'quickInputTitle.background': p.subtle,
-    'quickInputList.focusBackground': p.active,
+    'quickInputTitle.background': p.overlaySelection,
+    'quickInputList.focusBackground': p.overlaySelection,
     'quickInputList.focusForeground': p.text,
     'pickerGroup.border': p.border,
     'pickerGroup.foreground': p.keyword,
@@ -319,12 +326,12 @@ function colors(p) {
     'keybindingLabel.foreground': p.text,
     'keybindingLabel.border': p.border,
     'keybindingLabel.bottomBorder': p.borderStrong,
-    'menu.background': p.surface,
+    'menu.background': p.glass,
     'menu.foreground': p.text,
-    'menu.selectionBackground': p.active,
+    'menu.selectionBackground': p.overlaySelection,
     'menu.selectionForeground': p.text,
     'menu.separatorBackground': p.border,
-    'menu.border': p.border,
+    'menu.border': p.overlayBorder,
     'menubar.selectionBackground': p.hover,
     'menubar.selectionForeground': p.text,
 
@@ -390,12 +397,12 @@ function colors(p) {
     'statusBarItem.warningBackground': mix(p.page, p.warning, 0.25),
     'statusBarItem.warningForeground': p.text,
 
-    'notifications.background': p.surface,
+    'notifications.background': p.glass,
     'notifications.foreground': p.text,
-    'notifications.border': p.border,
-    'notificationCenterHeader.background': p.subtle,
+    'notifications.border': p.overlayBorder,
+    'notificationCenterHeader.background': p.overlay,
     'notificationCenterHeader.foreground': p.text,
-    'notificationToast.border': p.border,
+    'notificationToast.border': p.overlayBorder,
     'notificationLink.foreground': p.link,
     'notificationsErrorIcon.foreground': p.danger,
     'notificationsWarningIcon.foreground': p.warning,
@@ -426,7 +433,7 @@ function colors(p) {
     'merge.incomingHeaderBackground': alpha(p.slate, 0.3),
     'merge.incomingContentBackground': alpha(p.slate, 0.12),
 
-    'debugToolBar.background': p.surface,
+    'debugToolBar.background': p.overlay,
     'debugToolBar.border': p.border,
     'welcomePage.tileBackground': p.surface,
     'welcomePage.tileHoverBackground': p.hover,
@@ -609,7 +616,11 @@ export function contrastReport(tokens = readTokens()) {
       ['Regex, Escapes', p.regex, MIN_TEXT],
       ['Satzzeichen', p.punct, MIN_TEXT],
       ['Zeilennummern', p.lineNumber, MIN_LINE_NUMBER],
-    ].map(([name, color, min]) => ({ name, color, min, ratio: contrast(color, p.page) }));
+      // Floating panels: measured on their own tone, before the glass lets the content behind shine through.
+      ['Text auf Overlays', p.text, MIN_BODY, p.overlay],
+      ['Gedämpft auf Overlays', p.muted, MIN_TEXT, p.overlay],
+      ['Treffer auf Overlays (Sand)', p.keyword, MIN_TEXT, p.overlay],
+    ].map(([name, color, min, bg = p.page]) => ({ name, color, min, bg, ratio: contrast(color, bg) }));
     return { theme: theme.label, background: p.page, rows };
   });
 }
@@ -619,7 +630,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv.includes('--report')) {
     for (const { theme, background, rows } of contrastReport(tokens)) {
       console.log(`\n${theme} (Hintergrund ${background})`);
-      for (const row of rows) console.log(`  ${row.name.padEnd(32)} ${row.color}  ${row.ratio.toFixed(2)}:1  (min ${row.min})`);
+      for (const row of rows) console.log(`  ${row.name.padEnd(32)} ${row.color} auf ${row.bg}  ${row.ratio.toFixed(2)}:1  (min ${row.min})`);
     }
   } else {
     mkdirSync(new URL('themes/', root), { recursive: true });
