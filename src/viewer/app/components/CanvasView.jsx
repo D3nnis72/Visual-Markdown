@@ -153,6 +153,7 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
         onAnchor={onAnchor}
         onFile={onFile}
         folding={folding}
+        t={t}
         controls={<div className="mt-10 -mx-1">{controls}</div>}
         renderSlot={ids => (
           <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />

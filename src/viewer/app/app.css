@@ -148,3 +148,11 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
 @media print {
   .vm-fold, .vm-heading-link, #to-top, .vm-progress { display: none !important; }
 }
+
+/* Feedback handle in the left margin of the block under the mouse. */
+.vm-feedback-handle {
+  position: fixed; z-index: 30; display: flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  border: 1px solid var(--vm-border); border-radius: 6px; background: var(--vm-surface); color: var(--vm-faint);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); transition: color 120ms;
+}
+.vm-feedback-handle:hover { color: var(--vm-text); }

@@ -55,6 +55,7 @@
     "preview": "node scripts/preview.mjs",
     "viewer": "node scripts/viewer.mjs",
     "pdf": "node scripts/pdf.mjs",
+    "feedback": "node scripts/feedback.mjs",
     "check": "node scripts/check.mjs",
     "patch-mpe": "node scripts/patch-mpe.mjs",
     "install-extension": "node scripts/install-extension.mjs"

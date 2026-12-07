@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { scopeIds } from '../../scope-ids.js';
 import { cn } from '../lib.js';
+import { FeedbackHandle } from './Feedback.jsx';
 import { mediaFrom, useMedia } from './Lightbox.jsx';
 
 let instances = 0;
@@ -37,7 +38,7 @@ function decorateSections(root, folding) {
  * With renderSlot, every point list placeholder in the text gets a live React list in its place,
  * and `controls` goes into the `data-vm-controls` placeholder, if the text has one.
  */
-export function Prose({ html, onOpenPoint, onAnchor, onFile, className, renderSlot, controls, folding }) {
+export function Prose({ html, onOpenPoint, onAnchor, onFile, className, renderSlot, controls, folding, t }) {
   const openMedia = useMedia();
   // Each copy gets its own ids, so diagrams keep their arrow markers when the same point is on screen twice.
   const prefix = useMemo(() => `v${++instances}-`, []);
@@ -121,6 +122,7 @@ export function Prose({ html, onOpenPoint, onAnchor, onFile, className, renderSl
       />
       {slotted && slots.map((slot, index) => createPortal(renderSlot(slot.ids, index), slot.element, index))}
       {controlSlot && controls && createPortal(controls, controlSlot)}
+      {t && <FeedbackHandle root={ref} t={t} />}
     </>
   );
 }

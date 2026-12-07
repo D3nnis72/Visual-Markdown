@@ -112,7 +112,7 @@ export function PointView({ point, data, t, lang, onOpenPoint, onAnchor, onFile,
         )}
       </motion.div>
       <div className="mt-8 border-t border-border pt-8">
-        <Prose html={point.html} onOpenPoint={onOpenPoint} onAnchor={onAnchor} onFile={onFile} />
+        <Prose html={point.html} onOpenPoint={onOpenPoint} onAnchor={onAnchor} onFile={onFile} t={t} />
       </div>
     </article>
   );

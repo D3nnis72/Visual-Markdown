@@ -1,6 +1,10 @@
 const vscode = require('vscode');
 const path = require('node:path');
-const { writeFile } = require('node:fs/promises');
+const { appendFile, mkdir, writeFile } = require('node:fs/promises');
+const { randomBytes } = require('node:crypto');
+
+// Feedback from the viewer lands next to the skill it should improve; see skills/visual-markdown-feedback.
+const feedbackInbox = path.join(__dirname, '..', 'feedback', 'inbox.jsonl');
 
 // Canvas files open in the viewer by default; any other Markdown file can be reopened in it.
 const viewType = 'visualMarkdown.canvas';
@@ -151,6 +155,26 @@ class CanvasEditor {
           const anchor = String(message.id ?? '').replace(/^punkt-canvas--/, '');
           const generated = /^abschnitt-\d+$/.test(anchor);
           await vscode.env.clipboard.writeText(`[${message.title}](${relative}${generated ? '' : '#' + anchor})`);
+        } else if (message.type === 'feedback') {
+          const note = message.note ?? {};
+          const entry = {
+            id: new Date().toISOString().slice(0, 10) + '-' + randomBytes(3).toString('hex'),
+            at: new Date().toISOString(),
+            file: path.relative(workspace, file).split(path.sep).join('/'),
+            path: file,
+            line: note.line ?? null,
+            document: note.title ?? '',
+            point: note.pointId ?? null,
+            section: note.section ?? '',
+            kind: note.kind ?? 'block',
+            classes: note.classes ?? '',
+            excerpt: note.excerpt ?? '',
+            comment: String(note.comment ?? '').trim(),
+            status: 'open',
+          };
+          if (!entry.comment) return;
+          await mkdir(path.dirname(feedbackInbox), { recursive: true });
+          await appendFile(feedbackInbox, JSON.stringify(entry) + '\n', 'utf8');
         } else if (message.type === 'pdf') {
           const target = await vscode.window.showSaveDialog({
             defaultUri: vscode.Uri.file(file.replace(/(\.canvas)?\.md$/i, '') + '.pdf'),

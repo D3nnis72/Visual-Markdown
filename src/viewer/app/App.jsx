@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom';
 import { CanvasView } from './components/CanvasView.jsx';
 import { CommandMenu } from './components/CommandMenu.jsx';
 import { ExportMenu } from './components/ExportMenu.jsx';
+import { FeedbackContext, FeedbackDialog } from './components/Feedback.jsx';
 import { Lightbox, MediaContext } from './components/Lightbox.jsx';
 import { ScrollAids } from './components/ScrollAids.jsx';
 import { ViewMenu } from './components/ViewMenu.jsx';
@@ -41,6 +42,7 @@ export function App({ initial }) {
   const [menu, setMenu] = useState(false);
   const [media, setMedia] = useState(null);
   const [toast, setToast] = useState('');
+  const [feedback, setFeedback] = useState(null);
   const scrollRef = useRef(null);
   const listScroll = useRef(view.listScroll ?? 0);
 
@@ -132,6 +134,13 @@ export function App({ initial }) {
     if (kind === 'pdf') setToast(t.pdfRunning);
   }, [t]);
   useScrollSync({ scrollRef, data, active: route.view === 'list' && view.layout === 'canvas' });
+  // Feedback goes to the extension, which keeps it in the repo's inbox for the next learning pass.
+  const sendFeedback = useCallback(note => {
+    const section = (data.sections ?? []).find(candidate => candidate.id === note.headingId);
+    editor.postMessage({ type: 'feedback', note: { ...note, line: section?.line ?? null, pointId: point?.id ?? null, title: data.title } });
+    setFeedback(null);
+    setToast(t.feedbackSaved);
+  }, [data, point, t]);
   useEffect(() => {
     if (route.view !== 'list' || !pendingAnchor.current) return undefined;
     const id = pendingAnchor.current;
@@ -216,7 +225,7 @@ export function App({ initial }) {
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
-      if (media) return;
+      if (media || feedback) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setMenu(open => !open);
@@ -266,7 +275,7 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, data]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
@@ -274,6 +283,7 @@ export function App({ initial }) {
   return (
     <MotionConfig reducedMotion="user">
       <MediaContext.Provider value={setMedia}>
+      <FeedbackContext.Provider value={editor ? setFeedback : null}>
       <TooltipProvider>
         {printing && <div className="vm-print vm-app"><ReadingView data={data} t={t} onOpenPoint={openPoint} /></div>}
         <div className="vm-app vm-screen vm-glow flex h-dvh flex-col bg-background text-foreground antialiased">
@@ -342,6 +352,7 @@ export function App({ initial }) {
             open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint} onSection={openAnchor}
             onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}
             onExport={editor ? () => exportAs('html') : null} onPdf={editor ? () => exportAs('pdf') : null}
+            onFeedback={editor ? () => setFeedback({ kind: 'document', classes: '', section: '', excerpt: '', headingId: null }) : null}
           />
           <AnimatePresence>
             {notice && (
@@ -410,6 +421,7 @@ export function App({ initial }) {
             )}
           </AnimatePresence>
           <Lightbox media={media} onClose={() => setMedia(null)} t={t} />
+          <FeedbackDialog block={feedback} onClose={() => setFeedback(null)} onSend={sendFeedback} t={t} />
           {route.view === 'list' && data.points.length > 0 && (
             <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground 2xl:flex">
               <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
@@ -418,6 +430,7 @@ export function App({ initial }) {
           )}
         </div>
       </TooltipProvider>
+      </FeedbackContext.Provider>
       </MediaContext.Provider>
     </MotionConfig>
   );
