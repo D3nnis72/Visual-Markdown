@@ -6,8 +6,8 @@ import { formatNumber, formatPercent, formatSigned } from './format.js';
 const FONT = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
 // Total width of every chart, axes and legend included. CSS scales the SVG to the card, so all charts fill it alike.
 const WIDTH = 760;
-const MUTED = '#6b6b74';
-const INK = '#52514e';
+const MUTED = '#75716a';
+const INK = '#55524c';
 const DARK_INK = '#0b0b0b';
 const ISO_DATE = /^\d{4}-\d{2}(-\d{2})?$/;
 const LOCALES = {
@@ -35,7 +35,8 @@ function categoryAxis(names) {
   return { labelAngle: 0, labelExpr: `${JSON.stringify(wrapped)}[datum.label] || datum.label`, labelLineHeight: 14 };
 }
 // Labels inside a colored fill are white, except on the light yellow slot.
-const inkOn = color => (color === PALETTE[3] ? DARK_INK : '#ffffff');
+// Every slot is dark enough for white text.
+const inkOn = () => '#ffffff';
 
 function base(fields, values, lang) {
   return {
@@ -51,7 +52,7 @@ function base(fields, values, lang) {
       range: { category: PALETTE },
       axis: {
         labelFontSize: 12, titleFontSize: 12, titleFontWeight: 500, titlePadding: 10,
-        labelColor: MUTED, titleColor: MUTED, gridColor: '#ededf0', domain: false, ticks: false, labelPadding: 6, labelLimit: 320,
+        labelColor: MUTED, titleColor: MUTED, gridColor: '#ece9e3', domain: false, ticks: false, labelPadding: 6, labelLimit: 320,
       },
       axisX: { grid: false },
       // The legend is HTML above the chart (chartLegend), so it can be centered whatever Vega measures.
@@ -290,7 +291,7 @@ const BUILDERS = {
   waterfall: waterfallSpec, pareto: paretoSpec, scatter: scatterSpec, progress: progressSpec,
 };
 
-const WATERFALL_COLORS = { total: NEUTRAL, up: PALETTE[0], down: PALETTE[7] };
+const WATERFALL_COLORS = { total: NEUTRAL, up: PALETTE[0], down: PALETTE[5] };
 
 /** Color keys for the HTML legend: `{ title, items: [{ label, color }] }`, or null when color carries no meaning. */
 export function chartLegend(fields, data, lang) {

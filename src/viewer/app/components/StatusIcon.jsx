@@ -14,7 +14,8 @@ export function StatusIcon({ workflow, className }) {
   );
 }
 
-const topicColors = ['#5e6ad2', '#26b5ce', '#4cb782', '#f2994a', '#eb5757', '#bb87fc', '#e0a43a', '#8f9bb3'];
+// Muted, warm topic dots in the order of the chart palette: sand first.
+const topicColors = ['#c2a27a', '#7f9bb8', '#73a98a', '#d98a5f', '#a58ccb', '#c96f64', '#a3a85a', '#d0819f'];
 export const topicColor = (topics, topic) => topicColors[Math.max(0, topics.indexOf(topic)) % topicColors.length];
 
 export function TopicDot({ color }) {

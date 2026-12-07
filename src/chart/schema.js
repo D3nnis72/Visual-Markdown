@@ -9,11 +9,13 @@ export const CHART_NEEDS = { progress: ['target'] };
 export const TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)$/i;
 // A share bar shows at most this many parts and folds the rest into one.
 export const SHARE_MAX_PARTS = 6;
-// Categorical slots from the dataviz reference palette, validated for CVD on white and #1e1e1e.
+// Categorical slots, sand first. Validated with the dataviz palette script on white (light) and #141413 (dark):
+// lightness band, chroma, contrast and normal-vision separation pass; the orange and green pair (slots 3 and 4)
+// sits in the CVD floor band, which charts cover with their legend and direct labels.
 // style.less swaps each light value for its dark step.
-export const PALETTE = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#6250d6', '#e34948'];
-// Sequential blue ramp (steps 100 and 600) for heatmaps and the progress track.
-export const RAMP = ['#cde2fb', '#184f95'];
-export const NEUTRAL = '#8a8a93';
+export const PALETTE = ['#a8782a', '#3d72ad', '#3b8f60', '#d0643a', '#8a5bb5', '#b5443d', '#7d8a24', '#c9618a'];
+// Sequential sand ramp for heatmaps.
+export const RAMP = ['#f1e6d2', '#7a5520'];
+export const NEUTRAL = '#8f8b83';
 // Light track behind progress bars; style.less swaps it in dark mode.
-export const TRACK = '#d6e6fb';
+export const TRACK = '#efe6d6';

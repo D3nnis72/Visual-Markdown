@@ -705,10 +705,10 @@ var __visualMarkdown = (() => {
   var CHART_NEEDS = { progress: ["target"] };
   var TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)$/i;
   var SHARE_MAX_PARTS = 6;
-  var PALETTE = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"];
-  var RAMP = ["#cde2fb", "#184f95"];
-  var NEUTRAL = "#8a8a93";
-  var TRACK = "#d6e6fb";
+  var PALETTE = ["#a8782a", "#3d72ad", "#3b8f60", "#d0643a", "#8a5bb5", "#b5443d", "#7d8a24", "#c9618a"];
+  var RAMP = ["#f1e6d2", "#7a5520"];
+  var NEUTRAL = "#8f8b83";
+  var TRACK = "#efe6d6";
 
   // src/badges.js
   var BADGE_COLORS = ["ok", "warn", "bad", "info", "muted"];
@@ -774,8 +774,8 @@ var __visualMarkdown = (() => {
   // src/chart/specs.js
   var FONT = 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif';
   var WIDTH = 760;
-  var MUTED = "#6b6b74";
-  var INK = "#52514e";
+  var MUTED = "#75716a";
+  var INK = "#55524c";
   var DARK_INK = "#0b0b0b";
   var ISO_DATE = /^\d{4}-\d{2}(-\d{2})?$/;
   var LOCALES = {
@@ -800,7 +800,7 @@ var __visualMarkdown = (() => {
     if (!Object.keys(wrapped).length) return { labelAngle: 0 };
     return { labelAngle: 0, labelExpr: `${JSON.stringify(wrapped)}[datum.label] || datum.label`, labelLineHeight: 14 };
   }
-  var inkOn = (color) => color === PALETTE[3] ? DARK_INK : "#ffffff";
+  var inkOn = () => "#ffffff";
   function base(fields, values, lang) {
     return {
       $schema: "https://vega.github.io/schema/vega-lite/v5.json",
@@ -820,7 +820,7 @@ var __visualMarkdown = (() => {
           titlePadding: 10,
           labelColor: MUTED,
           titleColor: MUTED,
-          gridColor: "#ededf0",
+          gridColor: "#ece9e3",
           domain: false,
           ticks: false,
           labelPadding: 6,
@@ -1072,7 +1072,7 @@ var __visualMarkdown = (() => {
     scatter: scatterSpec,
     progress: progressSpec
   };
-  var WATERFALL_COLORS = { total: NEUTRAL, up: PALETTE[0], down: PALETTE[7] };
+  var WATERFALL_COLORS = { total: NEUTRAL, up: PALETTE[0], down: PALETTE[5] };
   function chartLegend(fields, data, lang) {
     const palette = (labels4) => labels4.map((label, index) => ({ label, color: PALETTE[index % PALETTE.length] }));
     switch (fields.type) {

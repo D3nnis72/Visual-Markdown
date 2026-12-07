@@ -66,7 +66,7 @@ Der Block enthält jeden Zustand und jedes Feld. Die Beschreibungen sagen, worau
 - [ ] doku: Vorgehen dokumentieren | owner: Dennis | next: Gliederung anlegen | updated: 2026-10-31
   Hält fest, wie die Daten entstanden sind. Der Schritt hat keine offenen Abhängigkeiten und steht deshalb unter „Kann starten“.
 - [ ] pruefen: Stichprobe gegenlesen | owner: Qualitätsteam | after: anreichern | done-when: 50 Positionen ohne systematischen Fehler | updated: 2026-11-01
-  Das Qualitätsteam vergleicht eine Stichprobe mit den Originalrechnungen. Die Nummer unter „Dependencies“ ist indigo, weil der Schritt davor läuft.
+  Das Qualitätsteam vergleicht eine Stichprobe mit den Originalrechnungen. Die Nummer unter „Dependencies“ ist goldgelb, weil der Schritt davor läuft.
 - [ ] liste: Preisliste übernehmen | owner: Agent, danach Dennis | after: pruefen, freigabe | updated: 2026-11-01
   Die geprüften Daten gehen in die zentrale Preisliste. Eine Nummer ist grau, weil der Schritt noch nicht begonnen hat, die andere gelb, weil er wartet.
 - [!] freigabe: Lieferantenauswahl freigeben | owner: Projektleitung | waiting-for: Rückmeldung zur geteilten Auswahl | since: 30. Oktober | updated: 2026-10-30
@@ -485,7 +485,7 @@ flowchart LR
     G --> Z(( )):::dot
 ```
 
-Code, Modellschritt, Mensch, Entscheidung und Ablage haben je eine eigene Farbe, die Legende darunter setzt der Renderer selbst. Bernstein ist der hervorgehobene Schritt, Grün, Gelb und Rot sind Ergebnisse, die Punkte Start und Ende. Diese Klassen bedeuten je nach Diagramm etwas anderes und stehen deshalb nicht in der Legende.
+Code, Modellschritt, Mensch, Entscheidung und Ablage haben je eine eigene Farbe, die Legende darunter setzt der Renderer selbst. Sand ist der hervorgehobene Schritt, Grün, Gelb und Rot sind Ergebnisse, die Punkte Start und Ende. Diese Klassen bedeuten je nach Diagramm etwas anderes und stehen deshalb nicht in der Legende.
 
 ### Ablauf mit Notizen {#flow updated=2026-11-20}
 

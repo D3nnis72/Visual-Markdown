@@ -91,9 +91,6 @@ Es fehlt der Weg in den Alltag. `package.json` beschreibt eine VS-Code-Erweiteru
 > [!card question grey] Wird der Viewer die Hauptansicht und MPE nur noch für den PDF-Export gebraucht?
 > Heute rendern zwei Oberflächen dieselben Dateien: MPE mit `parser.js` und der Viewer mit seiner React-App. Jede neue Funktion kostet damit zweimal Arbeit. Bleibt MPE die Hauptansicht, reicht der Viewer für Canvasse. Wird der Viewer die Hauptansicht, kann er auch den PDF-Export übernehmen. Entscheiden erst nach der Woche im Alltag.
 
-> [!card question grey] Sollen die Charts Bernstein statt Blau als Hauptfarbe nutzen?
-> Seit dem gemeinsamen Design ist Bernstein die Akzentfarbe, die Charts zeichnen ihre erste Reihe aber noch blau.
-
 > [!card question grey] Braucht der Viewer die Gruppen nach Stufe und Priorität aus der MPE-Vorschau?
 > In MPE gruppiert ein `steps`-Block nach Stufen, wenn Schritte `after` haben, und nach Priorität, wenn sie `priority` haben. Im Viewer erscheinen die Schritte in der Reihenfolge der Datei, nur mit Prioritäts-Icon.
 

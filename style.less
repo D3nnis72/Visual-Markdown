@@ -1,77 +1,77 @@
 /* Visual Markdown: ein gemeinsamer Satz Farben und Schriften für die MPE-Vorschau, den Canvas-Viewer und den HTML-Export.
    Hell als Standard, dunkel sobald VS Code (oder der Export nach dem System) vscode-dark an den body setzt. */
 :root {
-  --vm-page: #fcfcfd;
+  --vm-page: #fbfaf8;
   --vm-surface: #ffffff;
-  --vm-subtle: #f3f3f5;
-  --vm-hover: #efeff2;
-  --vm-active: #e9e9ed;
-  --vm-border: #e7e7eb;
-  --vm-border-strong: #d9dadf;
-  --vm-text: #1c1d21;
-  --vm-muted: #6b6f78;
-  --vm-faint: #9b9fa7;
-  --vm-accent: #b07d12;
+  --vm-subtle: #f6f5f2;
+  --vm-hover: #f1efeb;
+  --vm-active: #ebe8e2;
+  --vm-border: #ebe8e3;
+  --vm-border-strong: #dcd8d0;
+  --vm-text: #2b2a27;
+  --vm-muted: #73706a;
+  --vm-faint: #a3a09a;
+  --vm-accent: #9a7440;
   --vm-on-accent: #ffffff;
-  --vm-success: #2a8f5e;
-  --vm-warning: #a5690c;
-  --vm-danger: #c8463d;
-  --vm-info: #6a52c6;
-  --vm-self: #2f6fd0;
-  --vm-delegated: #7b55d6;
-  --vm-p1: #c4620f;
-  --vm-p2: #2f73a8;
-  --vm-kind-code: #3f6fbf;
-  --vm-kind-llm: #a8701f;
-  --vm-kind-human: #3d8650;
-  --vm-kind-gate: #6f5fb0;
-  --vm-kind-store: #6b6f78;
+  --vm-success: #3f7f5c;
+  --vm-warning: #a86b1f;
+  --vm-danger: #b9483f;
+  --vm-info: #8a7454;
+  --vm-self: #9a7440;
+  --vm-delegated: #7d64a8;
+  --vm-p1: #c25e2c;
+  --vm-p2: #9a7440;
+  --vm-kind-code: #5b7590;
+  --vm-kind-llm: #9a7440;
+  --vm-kind-human: #4f8a63;
+  --vm-kind-gate: #7d64a8;
+  --vm-kind-store: #73706a;
   /* Zustände der Arbeitsliste, gleiche Farben in steps und im Viewer. */
-  --vm-st-todo: #8b8f98;
-  --vm-st-backlog: #a3a7ae;
-  --vm-st-in-progress: #d79b16;
-  --vm-st-on-hold: #d79b16;
-  --vm-st-review: #7b61d9;
-  --vm-st-done: #2f9e68;
-  --vm-st-canceled: #9aa1ad;
-  --vm-st-duplicate: #9aa1ad;
+  --vm-st-todo: #8f8b84;
+  --vm-st-backlog: #b0aca5;
+  --vm-st-in-progress: #b8862f;
+  --vm-st-on-hold: #b8862f;
+  --vm-st-review: #8a6fb3;
+  --vm-st-done: #3f8f62;
+  --vm-st-canceled: #a8a49c;
+  --vm-st-duplicate: #a8a49c;
   --vm-sans: "Inter Variable", Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --vm-mono: "JetBrains Mono", "SF Mono", SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
 }
 body.vscode-dark {
-  --vm-page: #0b0b0c;
-  --vm-surface: #111113;
-  --vm-subtle: #17171a;
-  --vm-hover: #1a1a1d;
-  --vm-active: #1f1f23;
-  --vm-border: #1f1f23;
-  --vm-border-strong: #2c2c31;
-  --vm-text: #ececee;
-  --vm-muted: #8d8d94;
-  --vm-faint: #5f5f66;
-  --vm-accent: #f0c454;
-  --vm-on-accent: #1d1606;
-  --vm-success: #5cc08c;
-  --vm-warning: #eab354;
-  --vm-danger: #f0736b;
-  --vm-info: #a99cf3;
-  --vm-self: #7fa8f5;
-  --vm-delegated: #c0a2ff;
-  --vm-p1: #f0a35e;
-  --vm-p2: #7fb6e6;
-  --vm-kind-code: #7aa2e6;
-  --vm-kind-llm: #d9a25a;
-  --vm-kind-human: #5fb585;
-  --vm-kind-gate: #a596e0;
-  --vm-kind-store: #8d8d94;
-  --vm-st-todo: #9a9aa1;
-  --vm-st-backlog: #66666d;
-  --vm-st-in-progress: #f0c454;
-  --vm-st-on-hold: #f0c454;
-  --vm-st-review: #a99cf3;
-  --vm-st-done: #5cc08c;
-  --vm-st-canceled: #66666d;
-  --vm-st-duplicate: #66666d;
+  --vm-page: #0d0d0c;
+  --vm-surface: #131312;
+  --vm-subtle: #191917;
+  --vm-hover: #1c1c1a;
+  --vm-active: #22221f;
+  --vm-border: #22221f;
+  --vm-border-strong: #302f2b;
+  --vm-text: #edebe6;
+  --vm-muted: #9a968e;
+  --vm-faint: #67645e;
+  --vm-accent: #d8c3a0;
+  --vm-on-accent: #1c1912;
+  --vm-success: #6bb38a;
+  --vm-warning: #ddb46a;
+  --vm-danger: #e67a6f;
+  --vm-info: #cbb38c;
+  --vm-self: #d8c3a0;
+  --vm-delegated: #b8a0d8;
+  --vm-p1: #e59a62;
+  --vm-p2: #d8c3a0;
+  --vm-kind-code: #8aa2bb;
+  --vm-kind-llm: #d2b07a;
+  --vm-kind-human: #74b58b;
+  --vm-kind-gate: #ad99d6;
+  --vm-kind-store: #9a968e;
+  --vm-st-todo: #9e9a92;
+  --vm-st-backlog: #67645e;
+  --vm-st-in-progress: #d9b26b;
+  --vm-st-on-hold: #d9b26b;
+  --vm-st-review: #ad96d6;
+  --vm-st-done: #6bb38a;
+  --vm-st-canceled: #67645e;
+  --vm-st-duplicate: #67645e;
 }
 /* Abgeleitete Werte stehen auf beiden Ebenen, damit sie mit den dunklen Grundfarben neu berechnet werden. */
 :root, body {
@@ -958,28 +958,43 @@ body.preview-container { background: var(--vm-page); }
   .vm-error { background: var(--vm-error-fill); border-color: color-mix(in srgb, var(--vm-danger) 30%, transparent); color: var(--text); &::before { background: var(--vm-danger); } }
 }
 
+/* Legendenpunkte tragen ihre Farbe auch dort, wo ein Sanitizer das style-Attribut entfernt, etwa im Viewer. */
+.markdown-preview.markdown-preview {
+  .vm-chart-legend-dot[data-color="#a8782a"] { background: #a8782a; }
+  .vm-chart-legend-dot[data-color="#3d72ad"] { background: #3d72ad; }
+  .vm-chart-legend-dot[data-color="#3b8f60"] { background: #3b8f60; }
+  .vm-chart-legend-dot[data-color="#d0643a"] { background: #d0643a; }
+  .vm-chart-legend-dot[data-color="#8a5bb5"] { background: #8a5bb5; }
+  .vm-chart-legend-dot[data-color="#b5443d"] { background: #b5443d; }
+  .vm-chart-legend-dot[data-color="#7d8a24"] { background: #7d8a24; }
+  .vm-chart-legend-dot[data-color="#c9618a"] { background: #c9618a; }
+  .vm-chart-legend-dot[data-color="#8f8b83"] { background: #8f8b83; }
+}
+
 /* Vega zeichnet feste Farben ins SVG. Im Dunklen tauscht CSS jede helle Stufe gegen ihre dunkle. */
 body.vscode-dark .markdown-preview.markdown-preview .vm-chart {
   /* Achsen, Legende und Werte neben den Marken. Text in farbigen Flächen bleibt, wie Vega ihn setzt. */
-  .role-axis text, .role-legend text, text[fill="#52514e"], text[fill="#6b6b74"] { fill: var(--vm-muted); }
-  [fill="#d6e6fb"] { fill: #1f3352; }
+  .role-axis text, .role-legend text, text[fill="#55524c"], text[fill="#75716a"] { fill: var(--vm-muted); }
+  [fill="#efe6d6"] { fill: #2e2819; }
   .role-axis-grid line { stroke: var(--vm-border); }
   [stroke="#ffffff"] { stroke: var(--vm-table-body); }
-  [fill="#2a78d6"] { fill: #3987e5; } [stroke="#2a78d6"] { stroke: #3987e5; }
-  [fill="#eb6834"] { fill: #d95926; } [stroke="#eb6834"] { stroke: #d95926; }
-  [fill="#1baf7a"] { fill: #199e70; } [stroke="#1baf7a"] { stroke: #199e70; }
-  [fill="#eda100"] { fill: #c98500; } [stroke="#eda100"] { stroke: #c98500; }
-  [fill="#e87ba4"] { fill: #d55181; } [stroke="#e87ba4"] { stroke: #d55181; }
-  [fill="#6250d6"] { fill: #9085e9; } [stroke="#6250d6"] { stroke: #9085e9; }
-  [fill="#e34948"] { fill: #e66767; } [stroke="#e34948"] { stroke: #e66767; }
+  [fill="#a8782a"] { fill: #ae7e31; } [stroke="#a8782a"] { stroke: #ae7e31; }
+  [fill="#3d72ad"] { fill: #4378b3; } [stroke="#3d72ad"] { stroke: #4378b3; }
+  [fill="#3b8f60"] { fill: #429566; } [stroke="#3b8f60"] { stroke: #429566; }
+  [fill="#d0643a"] { fill: #d76a40; } [stroke="#d0643a"] { stroke: #d76a40; }
+  [fill="#8a5bb5"] { fill: #9061bc; } [stroke="#8a5bb5"] { stroke: #9061bc; }
+  [fill="#b5443d"] { fill: #bc4a43; } [stroke="#b5443d"] { stroke: #bc4a43; }
+  [fill="#7d8a24"] { fill: #83902c; } [stroke="#7d8a24"] { stroke: #83902c; }
+  [fill="#c9618a"] { fill: #d06790; } [stroke="#c9618a"] { stroke: #d06790; }
   // Dieselben dunklen Stufen für die Punkte der HTML-Legende.
-  .vm-chart-legend-dot[data-color="#2a78d6"] { background: #3987e5 !important; }
-  .vm-chart-legend-dot[data-color="#eb6834"] { background: #d95926 !important; }
-  .vm-chart-legend-dot[data-color="#1baf7a"] { background: #199e70 !important; }
-  .vm-chart-legend-dot[data-color="#eda100"] { background: #c98500 !important; }
-  .vm-chart-legend-dot[data-color="#e87ba4"] { background: #d55181 !important; }
-  .vm-chart-legend-dot[data-color="#6250d6"] { background: #9085e9 !important; }
-  .vm-chart-legend-dot[data-color="#e34948"] { background: #e66767 !important; }
+  .vm-chart-legend-dot[data-color="#a8782a"] { background: #ae7e31 !important; }
+  .vm-chart-legend-dot[data-color="#3d72ad"] { background: #4378b3 !important; }
+  .vm-chart-legend-dot[data-color="#3b8f60"] { background: #429566 !important; }
+  .vm-chart-legend-dot[data-color="#d0643a"] { background: #d76a40 !important; }
+  .vm-chart-legend-dot[data-color="#8a5bb5"] { background: #9061bc !important; }
+  .vm-chart-legend-dot[data-color="#b5443d"] { background: #bc4a43 !important; }
+  .vm-chart-legend-dot[data-color="#7d8a24"] { background: #83902c !important; }
+  .vm-chart-legend-dot[data-color="#c9618a"] { background: #d06790 !important; }
 }
 
 /* Chrome soll die Komponentenfarben auch ohne Hintergrundgrafiken drucken. */

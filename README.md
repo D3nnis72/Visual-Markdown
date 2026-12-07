@@ -6,7 +6,7 @@ Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE)
 
 | Datei | Zweck |
 | --- | --- |
-| `style.less` | Das Theme: ein gemeinsamer Satz Farben und Schriften (`--vm-*`) für MPE-Vorschau, Canvas-Viewer und HTML-Export, zentrierte Spalte (max. 900px), Code, Tabellen, Zitate, alle Bausteine, Hell und Dunkel (folgt VS Code) und das Styling aller Mermaid-Diagramme |
+| `style.less` | Das Theme: ein gemeinsamer Satz Farben und Schriften (`--vm-*`), warme Neutraltöne mit Sand als Hauptfarbe, für MPE-Vorschau, Canvas-Viewer und HTML-Export, zentrierte Spalte (max. 900px), Code, Tabellen, Zitate, alle Bausteine, Hell und Dunkel (folgt VS Code) und das Styling aller Mermaid-Diagramme |
 | `parser.js` | Bausteine für das Preview, erzeugt aus `src/`, nicht von Hand ändern |
 | `src/` | Kern zum Einlesen, Prüfen und Rendern sowie der Adapter für MPE |
 | `config.js` | Crossnote-Config mit der Mermaid-Konfiguration: klassischer Look, Schrift, Abstände, gerade Linien |
@@ -134,7 +134,7 @@ Die Feldnamen sind Englisch. Ältere deutsche Feldnamen und `visual.stand` bleib
 | `next` | Konkrete nächste Handlung bei laufender oder startbereiter Arbeit |
 | `updated` | Pflichtfeld: Datum der letzten Änderung am Schritt, Format `JJJJ-MM-TT` |
 | `workflow` | Strukturierter Fortschritt und Icon, siehe Zustandstabelle unten. Muss zur Checkbox passen; `waiting-for` benötigt `on-hold`. |
-| `responsibility` | `self` (blau, bei mir), `delegated` (violett, abgegeben), `unassigned` (grau, neutral). Bezieht sich auf den nächsten Arbeitsschritt. |
+| `responsibility` | `self` (Sand, bei mir), `delegated` (violett, abgegeben), `unassigned` (grau, neutral). Bezieht sich auf den nächsten Arbeitsschritt. |
 | `ticket` | Direkter Markdown-Link auf das zugeordnete Ticket. Der Renderer ruft es nicht ab. |
 | `ticket-status` | Zuletzt nachgelesener originaler Ticketstatus, etwa `In Review`, `Staging` oder `Done (Eng)`. |
 | `ticket-owner` | Zuletzt nachgelesener Verantwortlicher des Tickets. Darf vom nächsten lokalen Verantwortlichen abweichen. |
@@ -177,7 +177,7 @@ Jeder Schritt zeigt Titel, „Aktueller Stand“, Zuständigkeit, Fortschritt, D
 
 Ein Klick auf die Zeile klappt Beschreibung, nächste Aktion, Ziel, Detailverweise und den verknüpften Abschnitt auf. Im PDF sind die Details sichtbar. Der Kopierknopf kopiert den Verweis ohne Aufklappen. Der `owner` allein ändert weder Zuständigkeit noch Fortschritt. Unbekannte Werte, Checkboxkonflikte und Ticketmetadaten ohne Ticketlink werden als Fehler gemeldet. Ein Ticket ohne nachgelesenen Status und eine abgegebene Aufgabe ohne Verantwortlichen erzeugen Checker-Warnungen.
 
-Mit `priority` wird aus der Arbeitsliste eine Liste nach Dringlichkeit. Die Gruppen heißen dann „P1 · Dringend“, „P2 · Wichtig“ und „P3 · Später“, jede mit einem Signal-Icon wie in Linear, P1 in warmem Orange und P2 in Blau. Schritte ohne Priorität stehen unter „Noch nicht eingestuft“, fertige wie gewohnt am Ende. Das Status-Icon jeder Zeile bleibt, man sieht also weiter, welcher P1-Punkt schon läuft oder wartet. Die Beschreibung heißt aufgeklappt „Beschreibung“, „Als Nächstes“ erscheint bei jedem offenen Schritt, und P1-Zeilen sind schon aufgeklappt. Aufgeklappt verschwindet in jeder Liste die gekürzte Vorschau unter dem Titel, weil die volle Beschreibung darunter steht.
+Mit `priority` wird aus der Arbeitsliste eine Liste nach Dringlichkeit. Die Gruppen heißen dann „P1 · Dringend“, „P2 · Wichtig“ und „P3 · Später“, jede mit einem Signal-Icon wie in Linear, P1 in warmem Orange und P2 in Sand. Schritte ohne Priorität stehen unter „Noch nicht eingestuft“, fertige wie gewohnt am Ende. Das Status-Icon jeder Zeile bleibt, man sieht also weiter, welcher P1-Punkt schon läuft oder wartet. Die Beschreibung heißt aufgeklappt „Beschreibung“, „Als Nächstes“ erscheint bei jedem offenen Schritt, und P1-Zeilen sind schon aufgeklappt. Aufgeklappt verschwindet in jeder Liste die gekürzte Vorschau unter dem Titel, weil die volle Beschreibung darunter steht.
 
 ```steps
 - [ ] vorgaben: Zeitraum und Währung abgleichen | priority: P1 | next: Angaben von der Quelle bis zum Formular vergleichen | see: [Zeitraum](03_einladung.md#zeitraum), [Währung](04_rfq.md#waehrung) | updated: 2026-11-04
@@ -201,7 +201,7 @@ visual:
   badges: { fertig: ok, offen: warn, fehlt: bad, läuft: info, später: muted }
 ```
 
-Jede Tabellenzelle, deren ganzer Text eines dieser Wörter ist, erscheint dann als getönte Pille mit Punkt, wie die Health-Werte in LioCare. Groß- und Kleinschreibung spielt keine Rolle. Die Farben sind `ok` grün, `warn` gelb, `bad` rot, `info` indigo und `muted` grau, andere Werte werden ignoriert. Kopfzeilen, Zellen mit weiterem Text und Tabellen in Codeblöcken bleiben, wie sie sind. In der Datei bleibt die Tabelle eine normale Markdown-Tabelle.
+Jede Tabellenzelle, deren ganzer Text eines dieser Wörter ist, erscheint dann als getönte Pille mit Punkt, wie die Health-Werte in LioCare. Groß- und Kleinschreibung spielt keine Rolle. Die Farben sind `ok` grün, `warn` gelb, `bad` rot, `info` sandfarben und `muted` grau, andere Werte werden ignoriert. Kopfzeilen, Zellen mit weiterem Text und Tabellen in Codeblöcken bleiben, wie sie sind. In der Datei bleibt die Tabelle eine normale Markdown-Tabelle.
 
 ## Karten
 
@@ -212,7 +212,7 @@ Eine Karte ist ein Callout mit `[!card …]` in der ersten Zeile. Danach folgen 
 > Entschieden am 30. Oktober. Wir fragen pro Werk an, weil die Preise je Standort verschieden sind.
 ```
 
-Icons gibt es aus einer festen Liste: `flag`, `question`, `check`, `warning`, `bulb`, `info`, `pin`, `clock` und `note`. Die Farben sind `green`, `yellow`, `red`, `indigo` und `grey`, die Badge-Namen `ok`, `warn`, `bad`, `info` und `muted` gehen auch. Ohne Farbe ist die Karte grau, ohne Icon steht nur der Titel. Unbekannte Wörter werden ignoriert. Eine Karte ersetzt eigene Bausteine für Entscheidungen, Fragen oder Risiken. Auf GitHub erscheint sie als normales Zitat. Normale Zitate und die GitHub-Callouts wie `> [!NOTE]` bleiben, wie sie sind.
+Icons gibt es aus einer festen Liste: `flag`, `question`, `check`, `warning`, `bulb`, `info`, `pin`, `clock` und `note`. Die Farben sind `green`, `yellow`, `red`, `indigo` und `grey`, wobei `indigo` im Sand-Theme sandfarben erscheint, die Badge-Namen `ok`, `warn`, `bad`, `info` und `muted` gehen auch. Ohne Farbe ist die Karte grau, ohne Icon steht nur der Titel. Unbekannte Wörter werden ignoriert. Eine Karte ersetzt eigene Bausteine für Entscheidungen, Fragen oder Risiken. Auf GitHub erscheint sie als normales Zitat. Normale Zitate und die GitHub-Callouts wie `> [!NOTE]` bleiben, wie sie sind.
 
 ## Diagramme
 
@@ -395,7 +395,7 @@ flowchart LR
     S(( )):::dot --> A
 ```
 
-- `:::accent`: blau hervorgehobene Box
+- `:::accent`: in Sand hervorgehobene Box
 - `:::dot`: gefüllter Punkt, zum Beispiel für Start und Ende
 - `:::ok`, `:::warn`, `:::bad`: grün, gelb, rot für Status
 - `:::code`, `:::llm`, `:::human`, `:::gate`, `:::store`: Knotenarten (Code, Modell, Mensch, Entscheidung, Ablage), jeweils mit hellem und dunklem Farbpaar

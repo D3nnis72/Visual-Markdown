@@ -7,7 +7,7 @@ visual:
 ---
 # Aufgabenstatus und Zuständigkeit
 
-Die Beispiele zeigen fiktive Aufgaben und Ticketverweise. Die Form zeigt den Fortschritt, Blau bedeutet bei mir, Violett abgegeben und Grau neutral. Der Ticketstatus bleibt auch dann sichtbar, wenn lokal noch ein Nachtest offen ist.
+Die Beispiele zeigen fiktive Aufgaben und Ticketverweise. Die Form zeigt den Fortschritt, Sand bedeutet bei mir, Violett abgegeben und Grau neutral. Der Ticketstatus bleibt auch dann sichtbar, wenn lokal noch ein Nachtest offen ist.
 
 ```steps
 - [ ] own: Konzept ausarbeiten | workflow: todo | responsibility: self | owner: Ich | priority: P1 | status: Die Anforderungen sind geklärt. Der Entwurf ist der nächste eigene Schritt. | next: Entwurf ausarbeiten | updated: 2026-11-08
