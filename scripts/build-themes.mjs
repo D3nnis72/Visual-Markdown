@@ -84,6 +84,13 @@ export function palette(t) {
   p.overlayBorder = dark ? mix(t['border-strong'], t.text, 0.08) : t['border-strong'];
   p.glass = alpha(p.overlay, dark ? 0.9 : 0.88);
   p.overlaySelection = alpha(t.text, dark ? 0.09 : 0.06);
+  // The sidebar is its own card, one warm step off the editor, with a visible edge. List states are a veil of
+  // the text colour, so they read the same on the sidebar, on the editor and on panels.
+  p.side = dark ? mix(t.page, t.text, 0.075) : t.subtle;
+  p.sideBorder = t['border-strong'];
+  p.listHover = alpha(t.text, dark ? 0.05 : 0.04);
+  p.listInactive = alpha(t.text, dark ? 0.07 : 0.06);
+  p.listActive = alpha(t.text, dark ? 0.1 : 0.08);
   p.dark = dark;
   return p;
 }
@@ -139,23 +146,23 @@ function colors(p) {
     'activityBarTop.inactiveForeground': p.lineNumber,
     'activityBarTop.activeBorder': p.accent,
 
-    'sideBar.background': p.page,
+    'sideBar.background': p.side,
     'sideBar.foreground': p.text,
-    'sideBar.border': p.border,
+    'sideBar.border': p.sideBorder,
     'sideBarTitle.foreground': p.muted,
-    'sideBarSectionHeader.background': p.page,
+    'sideBarSectionHeader.background': p.side,
     'sideBarSectionHeader.foreground': p.muted,
-    'sideBarSectionHeader.border': p.border,
+    'sideBarSectionHeader.border': p.sideBorder,
     'sideBar.dropBackground': alpha(p.accent, 0.12),
 
-    'list.activeSelectionBackground': p.active,
+    'list.activeSelectionBackground': p.listActive,
     'list.activeSelectionForeground': p.text,
     'list.activeSelectionIconForeground': p.text,
-    'list.inactiveSelectionBackground': p.hover,
+    'list.inactiveSelectionBackground': p.listInactive,
     'list.inactiveSelectionForeground': p.text,
-    'list.hoverBackground': p.hover,
+    'list.hoverBackground': p.listHover,
     'list.hoverForeground': p.text,
-    'list.focusBackground': p.active,
+    'list.focusBackground': p.listActive,
     'list.focusForeground': p.text,
     'list.focusOutline': alpha(p.accent, 0.5),
     'list.inactiveFocusOutline': none,
@@ -617,6 +624,8 @@ export function contrastReport(tokens = readTokens()) {
       ['Satzzeichen', p.punct, MIN_TEXT],
       ['Zeilennummern', p.lineNumber, MIN_LINE_NUMBER],
       // Floating panels: measured on their own tone, before the glass lets the content behind shine through.
+      ['Text in der Seitenleiste', p.text, MIN_BODY, p.side],
+      ['Gedämpft in der Seitenleiste', p.muted, MIN_TEXT, p.side],
       ['Text auf Overlays', p.text, MIN_BODY, p.overlay],
       ['Gedämpft auf Overlays', p.muted, MIN_TEXT, p.overlay],
       ['Treffer auf Overlays (Sand)', p.keyword, MIN_TEXT, p.overlay],
