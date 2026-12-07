@@ -32,6 +32,18 @@
         ],
         "priority": "default"
       }
+    ],
+    "themes": [
+      {
+        "label": "Visual Markdown Sand Dark",
+        "uiTheme": "vs-dark",
+        "path": "./themes/visual-markdown-sand-dark.json"
+      },
+      {
+        "label": "Visual Markdown Sand Light",
+        "uiTheme": "vs",
+        "path": "./themes/visual-markdown-sand-light.json"
+      }
     ]
   },
   "scripts": {

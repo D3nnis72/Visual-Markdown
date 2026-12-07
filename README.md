@@ -15,6 +15,7 @@ Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE)
 | `scripts/check.mjs` | Check-Skript mit denselben Parsern wie der Renderer, `npm run check -- datei.md` |
 | `visual-markdown.js` | Kopierknöpfe im Preview, wird von `install.sh` ins MPE-Verzeichnis kopiert |
 | `examples/bausteine.md` | Testseite mit allen Bausteinen, nach Änderungen im MPE-Preview öffnen. Die Bilder für `gallery` liegen in `examples/bilder/` |
+| `themes/` | VS-Code-Farbthemes „Visual Markdown Sand Dark“ und „Visual Markdown Sand Light“, erzeugt von `scripts/build-themes.mjs` aus den Tokens in `style.less`, nicht von Hand ändern |
 | `install.sh` | Verlinkt `style.less`, `config.js` und `parser.js` in `~/.local/state/crossnote/` (Backup der alten Dateien als `.bak`), kopiert `visual-markdown.js` und trägt es in `head.html` ein, verlinkt die Skills nach `~/.agents/skills/` und `~/.claude/skills/` |
 
 ## Einrichten auf einem neuen Gerät
@@ -72,6 +73,12 @@ npm run viewer -- examples/viewer/paketpruefung.canvas.md /tmp/paketpruefung.htm
 ```
 
 Für Mermaid und `flow` rendert der Export mit lokal installiertem Chrome oder Chromium. Ein abweichender Pfad lässt sich über `CHROME_PATH` setzen. Die fertige HTML-Datei öffnet offline im Browser. Ohne JavaScript zeigt sie die vollständige Leseansicht. Die Druckfunktion des Browsers sichert ebenfalls diese Leseansicht als PDF.
+
+## VS-Code-Farbtheme
+
+Die Erweiterung bringt zwei Farbthemes mit, die zu Vorschau und Viewer passen: „Visual Markdown Sand Dark“ und „Visual Markdown Sand Light“. Auswählen mit `Cmd+K Cmd+T` (oder `Cmd+Shift+P` und „Preferences: Color Theme“) und dort nach „Sand“ suchen. Editor, Seitenleiste, Tabs und Panels haben denselben Hintergrund wie der Viewer (`--vm-page`), deshalb setzt sich ein Viewer-Tab nicht vom Texteditor ab. Sand ist die einzige Hauptfarbe: Überschriften, Listenzeichen, Schlüsselwörter, der aktive Tab und der Cursor. Alles andere ist gedämpft. Wer VS Code mit dem Hell- und Dunkelmodus von macOS wechseln lässt (`window.autoDetectColorScheme`), setzt zusätzlich `"workbench.preferredDarkColorTheme": "Visual Markdown Sand Dark"` und `"workbench.preferredLightColorTheme": "Visual Markdown Sand Light"`, sonst greift dort weiter das Standard-Theme.
+
+Die Themes werden aus den Tokens oben in `style.less` erzeugt. Nach einer Farbänderung dort `node scripts/build-themes.mjs` ausführen und die Dateien unter `themes/` mitcommitten. `node scripts/build-themes.mjs --report` zeigt die Kontrastwerte gegen den Editor-Hintergrund. `npm test` schlägt fehl, wenn die Themes nicht mehr zu `style.less` passen oder Fließtext unter 7:1 beziehungsweise Kommentare und gedämpfter Text unter 4,5:1 fallen.
 
 ## Bausteine
 
