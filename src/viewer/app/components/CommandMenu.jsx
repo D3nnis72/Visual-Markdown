@@ -1,8 +1,8 @@
-import { BookOpen, Download, Hash, LayoutList } from 'lucide-react';
+import { BookOpen, Download, FileText, Hash, LayoutList } from 'lucide-react';
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '../ui/command.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
 
-export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onSection, onList, onReading, onExport }) {
+export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onSection, onList, onReading, onExport, onPdf }) {
   const run = action => () => {
     onOpenChange(false);
     action();
@@ -35,6 +35,7 @@ export function CommandMenu({ open, onOpenChange, data, t, onOpenPoint, onSectio
         <CommandGroup heading={t.actions}>
           <CommandItem value={t.overview} onSelect={run(onList)}><LayoutList className="size-4 text-muted-foreground" />{t.overview}</CommandItem>
           <CommandItem value={t.reading} onSelect={run(onReading)}><BookOpen className="size-4 text-muted-foreground" />{t.reading}</CommandItem>
+          {onPdf && <CommandItem value={t.exportPdf} onSelect={run(onPdf)}><FileText className="size-4 text-muted-foreground" />{t.exportPdf}</CommandItem>}
           {onExport && <CommandItem value={t.export} onSelect={run(onExport)}><Download className="size-4 text-muted-foreground" />{t.export}</CommandItem>}
         </CommandGroup>
       </CommandList>

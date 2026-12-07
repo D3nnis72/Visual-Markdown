@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { Outline } from './Outline.jsx';
+import { WIDTHS } from '../view.js';
 import { PriorityIcon } from './PointView.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
@@ -92,7 +93,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls, folding }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,15 +143,16 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
   const rowProps = { points, shown, t, view, lang, onOpen, onHover: setSelected };
 
   return (
-    <div id="canvas" className="mx-auto w-full max-w-[860px] px-4 pt-10 pb-24 sm:px-8">
+    <div id="canvas" className="mx-auto w-full max-w-[calc(860px*var(--vm-wide,1))] px-4 pt-10 pb-24 sm:px-8">
       {header}
-      <Outline sections={data.sections ?? []} t={t} scrollRef={scrollRef} onSection={onAnchor} />
+      <Outline sections={data.sections ?? []} t={t} scrollRef={scrollRef} onSection={onAnchor} zoom={view.zoom} column={860 * (WIDTHS[view.width] ?? 1)} />
       <Prose
         html={html}
         onOpenPoint={onOpen}
         className="vm-canvas-text"
         onAnchor={onAnchor}
         onFile={onFile}
+        folding={folding}
         controls={<div className="mt-10 -mx-1">{controls}</div>}
         renderSlot={ids => (
           <PointRows ids={lists[ids[0]] ?? []} list={ids[0]} {...rowProps} drag={drag} selectedId={selected} />

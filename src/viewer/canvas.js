@@ -180,7 +180,8 @@ function replacePointLists(tokens, path, routes) {
 async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists = false }) {
   const inline = [];
   const badges = point.badges ? `  badges: ${point.badges}\n` : '';
-  const source = `---\nvisual:\n  lang: ${lang}\n${badges}---\n${point.body}`;
+  // A whole document brings its own front matter, so the band and badges render as in the preview.
+  const source = point.source ?? `---\nvisual:\n  lang: ${lang}\n${badges}---\n${point.body}`;
   const tokens = md.parse(withoutFrontmatter(transform(source)), {});
   if (pointLists) replacePointLists(tokens, path, routes);
   for (const token of tokens) {
@@ -248,6 +249,31 @@ function outline(html) {
   return { html: text, sections };
 }
 
+const words = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+/**
+ * The source line of every section, so the viewer and the text editor can scroll together.
+ * Headings are matched by level and text in order; one that cannot be found keeps no line.
+ */
+export function sectionLines(source, sections) {
+  const headings = [];
+  let fence = null;
+  source.split(/\r?\n/).forEach((line, index) => {
+    const marker = /^\s{0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+    if (marker && (!fence || marker[0] === fence[0] && marker.length >= fence.length)) fence = fence ? null : marker;
+    const heading = !fence && /^(#{1,6})\s+(.*?)\s*(?:\{[^}]*\})?\s*#*\s*$/.exec(line);
+    if (heading) headings.push({ level: heading[1].length, text: words(heading[2].replace(/[*_`~]|\[([^\]]*)\]\([^)]*\)/g, '$1')), line: index + 1 });
+  });
+  let from = 0;
+  return sections.map(section => {
+    const title = words(section.title);
+    const at = headings.findIndex((heading, index) => index >= from && heading.level === section.level && heading.text === title);
+    if (at < 0) return section;
+    from = at + 1;
+    return { ...section, line: headings[at].line };
+  });
+}
+
 /**
  * Reads a canvas for the viewer. A `.canvas.md` lists point files; any other Visual Markdown document
  * becomes a canvas too, with the steps of its `steps` blocks as points.
@@ -311,5 +337,31 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   } finally {
     await mermaid.close();
   }
-  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, index };
+  sections = sectionLines(source, sections);
+  const lines = source.split(/\r?\n/).length;
+  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, index, lines };
+}
+
+/**
+ * Renders a whole Markdown file the way the preview shows it, for PDF: title, band, steps blocks and all,
+ * with diagrams as SVG and local images embedded. A `.canvas.md` prints as its reading view instead.
+ */
+export async function loadDocument(file, { workspace = dirname(file) } = {}) {
+  if (/\.canvas\.md$/i.test(file)) return { ...await loadCanvas(file, { workspace }), print: 'reading' };
+  const root = await realpath(workspace);
+  const dependencies = new Set();
+  const path = await checkedPath(root, await realpath(file), dependencies);
+  const source = await readFile(path, 'utf8');
+  const visual = readVisual(source).visual;
+  const lang = visual?.lang === 'en' ? 'en' : 'de';
+  const title = parseIndex(withoutFrontmatter(source)).title;
+  const mermaid = createMermaidRenderer();
+  try {
+    const html = await renderBody({ id: 'canvas', source }, path, {
+      root, dependencies, mermaid, routes: new Map(), lang, cached: new Map(), diagrams: new Map(), counter: { value: 0 },
+    });
+    return { title, lang, visual, internal: isInternal(visual), html, groups: [], dependencies, print: 'document' };
+  } finally {
+    await mermaid.close();
+  }
 }

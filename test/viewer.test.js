@@ -3,8 +3,9 @@ import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { loadCanvas } from '../src/viewer/canvas.js';
-import { renderPage } from '../src/viewer/page.js';
+import { loadCanvas, loadDocument, sectionLines } from '../src/viewer/canvas.js';
+import { renderPage, renderPrint } from '../src/viewer/page.js';
+import { nextZoom } from '../src/viewer/app/view.js';
 import { scopeIds } from '../src/viewer/scope-ids.js';
 
 test('a saved point update drives both views and keeps the existing chart available offline', async t => {
@@ -154,4 +155,39 @@ test('a free document lists its sections and keeps wide tables scrollable', asyn
   assert.deepEqual(model.sections.map(section => [section.level, section.title]), [[2, 'Overview'], [2, 'Ticket A'], [3, 'Problem']]);
   assert.match(model.html, /<h2 id="punkt-canvas--abschnitt-2">Ticket A<\/h2>/);
   assert.match(model.html, /<div class="vm-table-wrap"><table>[\s\S]*<\/table><\/div>/);
+});
+
+test('sections know their source line, also past code fences and {#id} suffixes', () => {
+  const source = ['---', 'visual: {}', '---', '# Titel', '', '## Eins {#eins updated=2026-12-07}', '', '```md', '## Kein Abschnitt', '```', '',
+    '## **Zwei** mit `Code`', '### Unter', '## Fehlt im Text'].join('\n');
+  const sections = sectionLines(source, [
+    { id: 'a', level: 2, title: 'Eins' }, { id: 'b', level: 2, title: 'Zwei mit Code' }, { id: 'c', level: 3, title: 'Unter' }, { id: 'd', level: 2, title: 'Anders' },
+  ]);
+  assert.deepEqual(sections.map(section => section.line), [6, 12, 13, undefined]);
+});
+
+test('a document prints as the preview shows it: title, band and its steps block', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'doc.md');
+  await writeFile(file, ['---', 'visual:', '  status: In Arbeit', '  as-of: 2026-12-05', '  share: intern', '---', '# Vergabe', '', '```steps',
+    '- [ ] senden: Datei schicken | updated: 2026-12-05', '```', ''].join('\n'));
+  const model = await loadDocument(file);
+  assert.equal(model.print, 'document');
+  assert.equal(model.internal, true);
+  const html = await renderPrint(model);
+  assert.match(html, /<h1[^>]*>Vergabe<\/h1>/);
+  assert.match(html, /vm-band/);
+  assert.match(html, /vm-steps/);
+  assert.match(html, /Datei schicken/);
+  assert.match(html, /vm-watermark/);
+  assert.doesNotMatch(html, /<script/);
+});
+
+test('text size steps through fixed sizes and 0 resets it', () => {
+  assert.equal(nextZoom(1, 1), 1.1);
+  assert.equal(nextZoom(1, -1), 0.9);
+  assert.equal(nextZoom(1.6, 1), 1.6);
+  assert.equal(nextZoom(0.7, -1), 0.7);
+  assert.equal(nextZoom(1.4, 0), 1);
 });

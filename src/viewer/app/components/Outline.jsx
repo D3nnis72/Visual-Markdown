@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { cn } from '../lib.js';
 
 /** The sections of the canvas text beside it on wide windows; the current one is highlighted while scrolling. */
-export function Outline({ sections, t, scrollRef, onSection }) {
+export function Outline({ sections, t, scrollRef, onSection, zoom = 1, column = 860 }) {
   const items = sections.filter(section => section.level === 2);
   const [active, setActive] = useState(null);
   useEffect(() => {
@@ -29,9 +29,17 @@ export function Outline({ sections, t, scrollRef, onSection }) {
       cancelAnimationFrame(frame);
     };
   }, [items, scrollRef]);
-  if (items.length < 3) return null;
+  // The outline needs free space beside the text column; with large text or a wide column it steps aside.
+  const [width, setWidth] = useState(() => innerWidth);
+  useEffect(() => {
+    const onResize = () => setWidth(innerWidth);
+    addEventListener('resize', onResize);
+    return () => removeEventListener('resize', onResize);
+  }, []);
+  if (items.length < 3 || width < Math.min(width, column * zoom) + 2 * 260 || width < 1400) return null;
   return (
-    <nav aria-label={t.contents} className="fixed top-[104px] right-6 hidden max-h-[calc(100dvh-140px)] w-56 overflow-y-auto min-[1400px]:block">
+    // The text around it may be zoomed; the outline keeps its own size.
+    <nav aria-label={t.contents} style={{ zoom: 1 / zoom }} className="fixed top-[104px] right-6 max-h-[calc(100dvh-140px)] w-56 overflow-y-auto">
       <p className="mb-2 px-2 text-[11px] font-medium tracking-[0.08em] text-subtle-foreground uppercase">{t.contents}</p>
       <ul className="border-l border-border">
         {items.map(section => (

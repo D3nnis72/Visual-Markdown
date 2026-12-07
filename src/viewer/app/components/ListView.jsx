@@ -159,7 +159,7 @@ export function ListView({ data, t, lang, view, update, groups, selected, setSel
   const cols = columns(view);
 
   return (
-    <div id="work" className="mx-auto w-full max-w-[1120px] px-4 pt-10 pb-24 sm:px-8">
+    <div id="work" className="mx-auto w-full max-w-[calc(1120px*var(--vm-wide,1))] px-4 pt-10 pb-24 sm:px-8">
       {header}
       <div
         style={{ '--cols': cols.template }}

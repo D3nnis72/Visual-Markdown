@@ -7,8 +7,8 @@ const viewType = 'visualMarkdown.canvas';
 const documentViewType = 'visualMarkdown.document';
 let renderer;
 function getRenderer() {
-  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js')])
-    .then(([canvas, page, edit]) => ({ ...canvas, ...page, ...edit }));
+  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js'), import('../src/viewer/pdf.js')])
+    .then(([canvas, page, edit, pdf]) => ({ ...canvas, ...page, ...edit, ...pdf }));
   return renderer;
 }
 
@@ -23,7 +23,7 @@ class CanvasEditor {
     const file = document.uri.fsPath;
     const folder = path.dirname(file);
     const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? folder;
-    const { loadCanvas, renderPage, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem } = await getRenderer();
+    const { loadCanvas, loadDocument, renderPage, renderPrint, printPdf, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem } = await getRenderer();
     const disposables = [];
     const watchers = new Map();
     let active = true;
@@ -34,6 +34,9 @@ class CanvasEditor {
     let ready = false;
     let initialized = false;
     const read = () => loadCanvas(file, { workspace, cached: model?.diagrams });
+    // Scroll sync with the text editor: whichever side moved last leads, the echo from the other side is ignored.
+    let quietUntil = 0;
+    const textEditors = () => vscode.window.visibleTextEditors.filter(candidate => candidate.document.uri.fsPath === file);
 
     function schedule() {
       clearTimeout(timeout);
@@ -133,6 +136,30 @@ class CanvasEditor {
           const target = vscode.Uri.file(path.resolve(folder, name));
           if (!/\.md$/i.test(target.fsPath)) return;
           await vscode.commands.executeCommand('vscode.openWith', target, /\.canvas\.md$/i.test(target.fsPath) ? viewType : documentViewType);
+        } else if (message.type === 'scroll') {
+          if (!panel.visible) return;
+          const line = Math.max(0, Math.min(document.lineCount - 1, Number(message.line) - 1));
+          const editors = textEditors();
+          if (!editors.length) return;
+          quietUntil = Date.now() + 300;
+          for (const candidate of editors) {
+            candidate.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.AtTop);
+          }
+        } else if (message.type === 'copyLink') {
+          // A Markdown link from the workspace root, the way agents and other documents point at a section.
+          const relative = path.relative(workspace, file).split(path.sep).join('/');
+          const anchor = String(message.id ?? '').replace(/^punkt-canvas--/, '');
+          const generated = /^abschnitt-\d+$/.test(anchor);
+          await vscode.env.clipboard.writeText(`[${message.title}](${relative}${generated ? '' : '#' + anchor})`);
+        } else if (message.type === 'pdf') {
+          const target = await vscode.window.showSaveDialog({
+            defaultUri: vscode.Uri.file(file.replace(/(\.canvas)?\.md$/i, '') + '.pdf'),
+            filters: { PDF: ['pdf'] },
+          });
+          if (!target) return;
+          await vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: 'PDF wird erstellt …' },
+            async () => printPdf(await renderPrint(await loadDocument(file, { workspace })), target.fsPath));
+          await vscode.env.openExternal(target);
         } else if (message.type === 'export') {
           const target = await vscode.window.showSaveDialog({
             defaultUri: vscode.Uri.file(file.replace(/\.canvas\.md$/, '.html')),
@@ -146,6 +173,11 @@ class CanvasEditor {
         updateView();
         vscode.window.showErrorMessage(error.message);
       }
+    }));
+    disposables.push(vscode.window.onDidChangeTextEditorVisibleRanges(event => {
+      if (!ready || !panel.visible || Date.now() < quietUntil || event.textEditor.document.uri.fsPath !== file) return;
+      const range = event.visibleRanges[0];
+      if (range) panel.webview.postMessage({ type: 'reveal', line: range.start.line + 1 });
     }));
     disposables.push(vscode.workspace.onDidSaveTextDocument(saved => {
       if (saved.uri.fsPath === file || model?.dependencies.has(saved.uri.fsPath)) schedule();
@@ -162,8 +194,9 @@ class CanvasEditor {
 
 function activate(context) {
   for (const type of [viewType, documentViewType]) {
+    // The page stays alive in a hidden tab, so switching tabs keeps the reading position; ⌘F searches the text.
     context.subscriptions.push(vscode.window.registerCustomEditorProvider(type, new CanvasEditor(),
-      { supportsMultipleEditorsPerDocument: true }));
+      { supportsMultipleEditorsPerDocument: true, webviewOptions: { retainContextWhenHidden: true, enableFindWidget: true } }));
   }
 }
 

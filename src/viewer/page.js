@@ -30,6 +30,7 @@ export function canvasContent(canvas) {
     topics: canvas.groups.map(group => group.title),
     html: canvas.html ?? '',
     sections: canvas.sections ?? [],
+    lines: canvas.lines ?? 0,
     status: canvas.visual?.status ?? null,
     asOf: /^\d{4}-\d{2}-\d{2}$/.test(canvas.visual?.['as-of'] ?? '') ? canvas.visual['as-of'] : null,
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),
@@ -71,4 +72,26 @@ ${canvas.internal ? renderWatermark(canvas.visual, canvas.lang) : ''}</head>
 <div id="read" class="markdown-preview" data-for="preview">${readingView(canvas)}</div>
 <script type="application/json" id="canvas-data">${json(canvasContent(canvas))}</script>
 <script nonce="${nonce}">${script}\n${blocks}</script></body></html>`;
+}
+
+/**
+ * A static page for printing to PDF: no app, only the theme. A document shows as in the preview,
+ * a canvas as its reading view with every point after the text.
+ */
+export async function renderPrint(canvas) {
+  const [theme, css] = await assets;
+  const body = canvas.print === 'document'
+    ? `<div class="markdown-preview" data-for="preview">${canvas.html}</div>`
+    : `<div id="read" class="markdown-preview" data-for="preview">${readingView(canvas)}</div>`;
+  return `<!doctype html>
+<html lang="${canvas.lang}"><head><meta charset="UTF-8">
+<title>${esc(canvas.title)}</title><style>${theme}\n${css}
+/* Paper stays white; the preview's page colour would end at the text column. */
+html, body, .markdown-preview.markdown-preview[data-for="preview"] { background: #fff !important; }
+#read { max-width: none; padding: 0; }
+#read .viewer-note-head { break-after: avoid; }
+#read .viewer-state { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12px; }
+#read article { break-before: auto; margin-top: 2em; }</style>
+${canvas.internal ? renderWatermark(canvas.visual, canvas.lang) : ''}</head>
+<body class="preview-container">${body}</body></html>`;
 }

@@ -14,6 +14,12 @@ export const copy = {
     layoutCanvas: 'Dokument', layoutList: 'Nur Punkte', close: 'Schließen', emptyList: 'Keine Punkte in dieser Auswahl.', morePoints: 'Weitere Punkte',
     move: 'verschieben', changeStatus: 'Status ändern', stepsLabel: 'Schritte', asOf: 'Stand', sectionsLabel: 'Abschnitte', sections: 'Abschnitte', searchDocument: 'Durchsuchen',
     priority_P1: 'Dringend', priority_P2: 'Wichtig', priority_P3: 'Später',
+    view: 'Ansicht', textSize: 'Textgröße', smaller: 'Kleiner', larger: 'Größer', width: 'Spaltenbreite',
+    width_narrow: 'Schmal', width_normal: 'Normal', width_wide: 'Breit', width_full: 'Voll',
+    foldAll: 'Alle zu', unfoldAll: 'Alle auf', viewHint: 'Tasten: + und − ändern die Textgröße, 0 setzt sie zurück. Bilder und Diagramme öffnen sich per Klick groß.',
+    fold: 'Abschnitt ein- oder ausklappen', copyLink: 'Link auf den Abschnitt kopieren', linkCopied: 'Link kopiert',
+    exportMenu: 'Exportieren', exportPdf: 'PDF exportieren', pdfRunning: 'PDF wird erstellt …', toTop: 'Nach oben',
+    enlarge: 'Vergrößerte Ansicht', zoomIn: 'Vergrößern', zoomOut: 'Verkleinern', fit: 'Einpassen',
   },
   en: {
     all: 'All', reading: 'Reading view', workspace: 'Work view', source: 'Open source', export: 'Export HTML',
@@ -30,6 +36,12 @@ export const copy = {
     layoutCanvas: 'Document', layoutList: 'Points only', close: 'Close', emptyList: 'No points in this view.', morePoints: 'More points',
     move: 'move', changeStatus: 'Change status', stepsLabel: 'steps', asOf: 'As of', sectionsLabel: 'sections', sections: 'Sections', searchDocument: 'Search',
     priority_P1: 'Urgent', priority_P2: 'High', priority_P3: 'Later',
+    view: 'View', textSize: 'Text size', smaller: 'Smaller', larger: 'Larger', width: 'Column width',
+    width_narrow: 'Narrow', width_normal: 'Normal', width_wide: 'Wide', width_full: 'Full',
+    foldAll: 'Fold all', unfoldAll: 'Unfold all', viewHint: 'Keys: + and − change the text size, 0 resets it. Click images and diagrams to enlarge them.',
+    fold: 'Fold or unfold section', copyLink: 'Copy link to section', linkCopied: 'Link copied',
+    exportMenu: 'Export', exportPdf: 'Export PDF', pdfRunning: 'Creating PDF …', toTop: 'Back to top',
+    enlarge: 'Enlarged view', zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit',
   },
 };
 

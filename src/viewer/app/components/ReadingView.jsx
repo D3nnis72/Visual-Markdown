@@ -4,7 +4,7 @@ import { StatusIcon } from './StatusIcon.jsx';
 export function ReadingView({ data, t, onOpenPoint }) {
   const scrollTo = id => document.getElementById('lesen-' + id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   return (
-    <div id="reading" className="mx-auto w-full max-w-[800px] px-6 pt-10 pb-28 sm:px-10">
+    <div id="reading" className="mx-auto w-full max-w-[calc(800px*var(--vm-wide,1))] px-6 pt-10 pb-28 sm:px-10">
       <h1 tabIndex={-1} className="text-[30px] leading-tight font-semibold tracking-[-0.02em] outline-none">{data.title}</h1>
       <nav aria-label={t.contents} className="mt-6 space-y-4 border-b border-border pb-6">
         {data.topics.map(topic => (

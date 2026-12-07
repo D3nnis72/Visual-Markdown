@@ -119,3 +119,32 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
   .vm-print h2, .vm-print h3 { break-after: avoid; }
   .vm-print figure, .vm-print .mermaid { break-inside: avoid; }
 }
+
+/* Foldable sections: the arrow sits in the margin left of the heading, the link button after its text.
+   Both show on hover; a folded heading keeps its arrow visible so it reads as closed. */
+.vm-app .markdown-preview.markdown-preview h2.vm-foldable { position: relative; }
+.vm-app .markdown-preview.markdown-preview :is(.vm-fold, .vm-heading-link) {
+  display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 5px;
+  background: transparent; color: var(--subtle-foreground); opacity: 0; transition: opacity 120ms, color 120ms, background-color 120ms;
+}
+.vm-app .markdown-preview.markdown-preview :is(.vm-fold, .vm-heading-link):hover { color: var(--foreground); background: var(--hover); }
+.vm-app .markdown-preview.markdown-preview .vm-fold { position: absolute; left: -26px; top: 50%; width: 20px; height: 20px; margin-top: -10px; }
+.vm-app .markdown-preview.markdown-preview .vm-fold svg { width: 14px; height: 14px; margin: 0; transform: rotate(90deg); transition: transform 150ms; }
+.vm-app .markdown-preview.markdown-preview .vm-heading-link { width: 22px; height: 22px; margin-left: 6px; vertical-align: -3px; }
+.vm-app .markdown-preview.markdown-preview .vm-heading-link svg { width: 14px; height: 14px; margin: 0; }
+.vm-app .markdown-preview.markdown-preview h2.vm-foldable:hover :is(.vm-fold, .vm-heading-link),
+.vm-app .markdown-preview.markdown-preview h2.vm-foldable[data-folded] .vm-fold { opacity: 1; }
+.vm-app .markdown-preview.markdown-preview h2.vm-foldable[data-folded] .vm-fold svg { transform: none; }
+.vm-app .markdown-preview.markdown-preview h2.vm-foldable[data-folded] { color: var(--muted-foreground); }
+@media (hover: none) { .vm-app .markdown-preview.markdown-preview .vm-fold { opacity: 1; } }
+
+/* Images, diagrams and charts open large on click. */
+.vm-app .vm-prose img, .vm-app .vm-prose figure.viewer-graph { cursor: zoom-in; }
+.vm-app .vm-prose a img { cursor: pointer; }
+.vm-lightbox-graph.markdown-preview.markdown-preview[data-for="preview"] { width: 100%; max-width: none; margin: 0; padding: 0; background: transparent; }
+.vm-lightbox-graph figure.viewer-graph > :is(svg, .mermaid), .vm-lightbox-graph figure.viewer-graph .mermaid svg { width: 100% !important; max-width: none !important; height: 100% !important; }
+.vm-lightbox-graph figure.viewer-graph .mermaid { margin: 0; height: 100%; }
+
+@media print {
+  .vm-fold, .vm-heading-link, #to-top, .vm-progress { display: none !important; }
+}

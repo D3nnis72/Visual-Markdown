@@ -12,7 +12,7 @@ const chromePaths = [
   '/usr/bin/chromium',
 ].filter(Boolean);
 
-async function findChrome() {
+export async function findChrome() {
   for (const path of chromePaths) {
     try {
       await access(path);

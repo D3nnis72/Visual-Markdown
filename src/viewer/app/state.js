@@ -5,6 +5,7 @@ export const editor = vscode;
 export const defaults = {
   layout: 'canvas', filter: 'all', groupBy: 'status', orderBy: 'manual', showDone: true, compact: false,
   props: { id: true, status: true, topic: true, updated: true }, collapsed: [],
+  zoom: 1, width: 'normal', folded: [],
 };
 
 export function loadState(key) {

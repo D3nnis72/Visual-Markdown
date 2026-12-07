@@ -80,7 +80,7 @@ export function PriorityIcon({ priority, className }) {
 
 export function PointView({ point, data, t, lang, onOpenPoint, onAnchor, onFile, onWorkflow }) {
   return (
-    <article id="point-page" className="mx-auto w-full max-w-[780px] px-6 pt-12 pb-28 sm:px-10">
+    <article id="point-page" className="mx-auto w-full max-w-[calc(780px*var(--vm-wide,1))] px-6 pt-12 pb-28 sm:px-10">
       <p className="mb-3 flex items-center gap-2 text-[11px] font-medium tracking-[0.08em] text-subtle-foreground uppercase">
         <span className="font-mono tracking-normal">{point.id.toUpperCase()}</span><span>·</span><span>{point.topic}</span>
       </p>

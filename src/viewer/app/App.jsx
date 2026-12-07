@@ -1,9 +1,14 @@
-import { BookOpen, ChevronDown, ChevronUp, Download, FileCode2, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, FileCode2, Search, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { CanvasView } from './components/CanvasView.jsx';
 import { CommandMenu } from './components/CommandMenu.jsx';
+import { ExportMenu } from './components/ExportMenu.jsx';
+import { Lightbox, MediaContext } from './components/Lightbox.jsx';
+import { ScrollAids } from './components/ScrollAids.jsx';
+import { ViewMenu } from './components/ViewMenu.jsx';
+import { WIDTHS, nextZoom } from './view.js';
 import { OverviewControls, OverviewHeader } from './components/Overview.jsx';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
@@ -11,6 +16,7 @@ import { ReadingView } from './components/ReadingView.jsx';
 import { copy } from './i18n.js';
 import { buildGroups, canvasOrder, listOf, movePoint, parseHash, passes, routeHash, setPointWorkflow } from './model.js';
 import { editor, loadState, saveState } from './state.js';
+import { useScrollSync } from './sync.js';
 import { Button } from './ui/button.jsx';
 import { Kbd, Tooltip, TooltipProvider } from './ui/tooltip.jsx';
 
@@ -33,11 +39,38 @@ export function App({ initial }) {
   const [notice, setNotice] = useState('');
   const [printing, setPrinting] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [media, setMedia] = useState(null);
+  const [toast, setToast] = useState('');
   const scrollRef = useRef(null);
   const listScroll = useRef(view.listScroll ?? 0);
 
   const update = useCallback(patch => setView(current => ({ ...current, ...patch })), []);
   useEffect(() => saveState(initial.title, { ...view, route, listScroll: listScroll.current }), [view, route, initial.title]);
+  // The reading position survives a reload of the window: it is saved shortly after scrolling stops.
+  const saved = useRef(null);
+  saved.current = { ...view, route };
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return undefined;
+    let timer = 0;
+    const onScroll = () => {
+      if (saved.current.route.view !== 'list') return;
+      listScroll.current = scroller.scrollTop;
+      clearTimeout(timer);
+      timer = setTimeout(() => saveState(initial.title, { ...saved.current, listScroll: listScroll.current }), 250);
+    };
+    scroller.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      scroller.removeEventListener('scroll', onScroll);
+      clearTimeout(timer);
+    };
+  }, [initial.title]);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timer = setTimeout(() => setToast(''), 1800);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
   const groups = useMemo(() => buildGroups(data, view), [data, view]);
   const shown = useMemo(() => new Set(data.points.filter(point => passes(point, view)).map(point => point.id)), [data, view]);
@@ -66,6 +99,11 @@ export function App({ initial }) {
   // A section anchor from a point page: back to the canvas text, then scroll there once it is rendered.
   const pendingAnchor = useRef(null);
   const openAnchor = useCallback(id => {
+    // A folded section opens when something inside it is the target.
+    const sections = data.sections ?? [];
+    const at = sections.findIndex(section => section.id === id || section.id.endsWith('--' + id));
+    const owner = at >= 0 ? sections.slice(0, at + 1).findLast(section => section.level === 2) : null;
+    if (owner && owner.id !== sections[at].id && view.folded.includes(owner.id)) update({ folded: view.folded.filter(folded => folded !== owner.id) });
     if (route.view === 'list' && view.layout === 'canvas') {
       document.querySelector(`#canvas [id$="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
@@ -73,7 +111,27 @@ export function App({ initial }) {
     pendingAnchor.current = id;
     update({ layout: 'canvas' });
     go({ view: 'list' }, 'back');
-  }, [go, update, route.view, view.layout]);
+  }, [go, update, route.view, view.layout, view.folded, data.sections]);
+
+  const copyLink = useCallback((id, title) => {
+    if (editor) editor.postMessage({ type: 'copyLink', id, title });
+    else navigator.clipboard?.writeText(location.href.split('#')[0] + '#' + id).catch(() => {});
+    setToast(t.linkCopied);
+  }, [t]);
+  const folding = useMemo(() => ({
+    folded: view.folded,
+    onFold: id => setView(current => ({
+      ...current, folded: current.folded.includes(id) ? current.folded.filter(folded => folded !== id) : [...current.folded, id],
+    })),
+    onLink: copyLink,
+    labels: { fold: t.fold, link: t.copyLink },
+  }), [view.folded, copyLink, t]);
+  const foldAll = useCallback(fold => update({ folded: fold ? (data.sections ?? []).filter(section => section.level === 2).map(section => section.id) : [] }), [update, data.sections]);
+  const exportAs = useCallback(kind => {
+    editor.postMessage({ type: kind === 'pdf' ? 'pdf' : 'export' });
+    if (kind === 'pdf') setToast(t.pdfRunning);
+  }, [t]);
+  useScrollSync({ scrollRef, data, active: route.view === 'list' && view.layout === 'canvas' });
   useEffect(() => {
     if (route.view !== 'list' || !pendingAnchor.current) return undefined;
     const id = pendingAnchor.current;
@@ -158,6 +216,7 @@ export function App({ initial }) {
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
+      if (media) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setMenu(open => !open);
@@ -177,6 +236,12 @@ export function App({ initial }) {
         return;
       }
       if (event.metaKey || event.ctrlKey || event.altKey || typing(event.target)) return;
+      // Text size: + and - step through the sizes, 0 goes back to normal.
+      if (key === '+' || key === '=' || key === '-' || key === '0') {
+        event.preventDefault();
+        update({ zoom: nextZoom(view.zoom, key === '0' ? 0 : key === '-' ? -1 : 1) });
+        return;
+      }
       if (key === '/') {
         event.preventDefault();
         setMenu(true);
@@ -201,13 +266,14 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, data]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, data]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
 
   return (
     <MotionConfig reducedMotion="user">
+      <MediaContext.Provider value={setMedia}>
       <TooltipProvider>
         {printing && <div className="vm-print vm-app"><ReadingView data={data} t={t} onOpenPoint={openPoint} /></div>}
         <div className="vm-app vm-screen vm-glow flex h-dvh flex-col bg-background text-foreground antialiased">
@@ -252,6 +318,7 @@ export function App({ initial }) {
                   </Tooltip>
                 </div>
               )}
+              <ViewMenu t={t} view={view} update={update} sections={!point && !reading && view.layout === 'canvas' ? (data.sections ?? []).filter(section => section.level === 2).length : 0} onFoldAll={foldAll} />
               {editor && (
                 <Tooltip content={t.source}>
                   {/* On a point page its own file or line, otherwise the document itself. */}
@@ -263,11 +330,7 @@ export function App({ initial }) {
                   <Button size="icon" id="mode" aria-label={t.reading} onClick={() => go({ view: 'reading' }, 'fade')}><BookOpen /></Button>
                 </Tooltip>
               )}
-              {editor && (
-                <Tooltip content={t.export}>
-                  <Button size="icon" id="export" aria-label={t.export} onClick={() => editor.postMessage({ type: 'export' })}><Download /></Button>
-                </Tooltip>
-              )}
+              {editor && <ExportMenu t={t} onExport={exportAs} />}
               {(point || reading) && (
                 <Tooltip content={t.close} shortcut="Esc">
                   <Button size="icon" id="close" aria-label={t.close} className="ml-1" onClick={() => go({ view: 'list' }, point ? 'back' : 'fade')}><X /></Button>
@@ -278,7 +341,7 @@ export function App({ initial }) {
           <CommandMenu
             open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint} onSection={openAnchor}
             onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}
-            onExport={editor ? () => editor.postMessage({ type: 'export' }) : null}
+            onExport={editor ? () => exportAs('html') : null} onPdf={editor ? () => exportAs('pdf') : null}
           />
           <AnimatePresence>
             {notice && (
@@ -297,7 +360,9 @@ export function App({ initial }) {
               </motion.div>
             )}
           </AnimatePresence>
-          <main ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto">
+          <ScrollAids scrollRef={scrollRef} t={t} screen={screen} />
+          <main ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto" style={{ '--vm-wide': WIDTHS[view.width] ?? 1 }}>
+            <div style={{ zoom: view.zoom }}>
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div key={screen} custom={direction} variants={page} initial="initial" animate="animate" exit="exit">
                 {point ? (
@@ -321,13 +386,30 @@ export function App({ initial }) {
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
                     header={<OverviewHeader data={data} t={t} view={view} update={update} controls={false} />}
                     controls={<OverviewControls data={data} t={t} view={view} update={update} />}
+                    folding={folding}
                   />
                   )}
                   </motion.div>
                 )}
               </motion.div>
             </AnimatePresence>
+            </div>
           </main>
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                role="status"
+                id="toast"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 8 }}
+                className="pointer-events-none fixed bottom-5 left-1/2 z-40 -translate-x-1/2 rounded-lg border border-border bg-panel px-3 py-1.5 text-[13px] text-foreground shadow-lg shadow-black/10"
+              >
+                {toast}
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <Lightbox media={media} onClose={() => setMedia(null)} t={t} />
           {route.view === 'list' && data.points.length > 0 && (
             <footer className="pointer-events-none fixed right-5 bottom-4 hidden items-center gap-1.5 text-[11px] text-subtle-foreground 2xl:flex">
               <Kbd>↑</Kbd><Kbd>↓</Kbd> <span className="mr-2">{t.navigate}</span><Kbd>↵</Kbd> <span>{t.open}</span>
@@ -336,6 +418,7 @@ export function App({ initial }) {
           )}
         </div>
       </TooltipProvider>
+      </MediaContext.Provider>
     </MotionConfig>
   );
 }
