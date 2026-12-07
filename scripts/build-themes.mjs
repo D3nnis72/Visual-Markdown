@@ -91,6 +91,8 @@ export function palette(t) {
   p.listHover = alpha(t.text, dark ? 0.05 : 0.04);
   p.listInactive = alpha(t.text, dark ? 0.07 : 0.06);
   p.listActive = alpha(t.text, dark ? 0.1 : 0.08);
+  // The activity bar belongs to the same card. Inactive icons keep 3:1 on it, the minimum for icons.
+  p.sideIcon = ensure(t.faint, p.side, MIN_LINE_NUMBER, t.muted);
   p.dark = dark;
   return p;
 }
@@ -134,16 +136,16 @@ function colors(p) {
     'commandCenter.inactiveBorder': p.border,
     'commandCenter.activeBorder': p.borderStrong,
 
-    'activityBar.background': p.page,
+    'activityBar.background': p.side,
     'activityBar.foreground': p.text,
-    'activityBar.inactiveForeground': p.lineNumber,
+    'activityBar.inactiveForeground': p.sideIcon,
     'activityBar.activeBorder': p.accent,
     'activityBar.activeBackground': none,
-    'activityBar.border': p.border,
+    'activityBar.border': p.side,
     'activityBarBadge.background': p.keyword,
     'activityBarBadge.foreground': p.onAccent,
     'activityBarTop.foreground': p.text,
-    'activityBarTop.inactiveForeground': p.lineNumber,
+    'activityBarTop.inactiveForeground': p.sideIcon,
     'activityBarTop.activeBorder': p.accent,
 
     'sideBar.background': p.side,
@@ -626,6 +628,7 @@ export function contrastReport(tokens = readTokens()) {
       // Floating panels: measured on their own tone, before the glass lets the content behind shine through.
       ['Text in der Seitenleiste', p.text, MIN_BODY, p.side],
       ['Gedämpft in der Seitenleiste', p.muted, MIN_TEXT, p.side],
+      ['Inaktive Icons links', p.sideIcon, MIN_LINE_NUMBER, p.side],
       ['Text auf Overlays', p.text, MIN_BODY, p.overlay],
       ['Gedämpft auf Overlays', p.muted, MIN_TEXT, p.overlay],
       ['Treffer auf Overlays (Sand)', p.keyword, MIN_TEXT, p.overlay],
