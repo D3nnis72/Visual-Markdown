@@ -260,7 +260,9 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   const visual = readVisual(source).visual;
   const lang = visual?.lang === 'en' ? 'en' : 'de';
   const index = /\.canvas\.md$/i.test(file);
-  const steps = index ? { source, points: [] }
+  // Only a Visual Markdown document turns its steps into points. In a README or a skill a steps block is an
+  // example of the format and stays as the renderer draws it.
+  const steps = index || !visual ? { source, points: [] }
     : extractSteps(source, { lang, inline: text => md.renderInline(text) });
   const input = steps.source;
   const { title, groups } = index ? parseIndex(withoutFrontmatter(input))

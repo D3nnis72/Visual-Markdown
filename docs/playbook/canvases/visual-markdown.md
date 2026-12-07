@@ -5,9 +5,9 @@ visual:
   as-of: 2026-12-07
   lang: de
 ---
-# Visual Markdown ist im Alltag angekommen, der Viewer noch nicht
+# Visual Markdown ist im Alltag angekommen, der Viewer startet seine Probewoche
 
-Format, Theme und Skill tragen die Projektarbeit: 61 Dokumente in acht Projekten außerhalb dieses Repos nutzen Visual Markdown, zuletzt geändert am 6. Dezember. Der Canvas-Viewer kann seit Anfang Dezember Canvasse und jedes andere Visual-Markdown-Dokument zeigen und direkt bearbeiten. Er läuft aber nur in der Entwicklungsinstanz von VS Code, die man aus dem Repo startet. Deshalb nutzt ihn im Alltag noch niemand, auch Dennis nicht. Der nächste Schritt ist, den Viewer so zu installieren, dass er in jedem VS-Code-Fenster da ist, und ihn eine Woche an echten Canvassen zu benutzen. Was danach kommt, entscheidet Dennis anhand dieser Woche.
+Format, Theme und Skill tragen die Projektarbeit: 61 Dokumente in acht Projekten außerhalb dieses Repos nutzen Visual Markdown, zuletzt geändert am 6. Dezember. Der Canvas-Viewer zeigt Canvasse und jedes andere Visual-Markdown-Dokument und bearbeitet sie direkt. Seit dem 7. Dezember ist er in Dennis' VS Code installiert und öffnet jede `.md`-Datei. Jetzt folgt eine Woche mit echten Canvassen im Viewer, danach entscheidet Dennis, ob er die Hauptansicht bleibt.
 
 > Living map of this project. Rewrite it when the direction changes.
 > After shipping, the README and skills own shipped truth; this page holds the current state and the remaining work.
@@ -53,7 +53,7 @@ Am häufigsten kommen Arbeitslisten vor: 35 Dokumente haben einen `steps`-Block,
 
 Damit ist die alte Roadmap erfüllt: Die Accenture-Statusseiten werden seit Wochen in Visual Markdown gepflegt, und Entscheidungen stehen dort als Karten mit ihren IDs.
 
-## Der Viewer ist gebaut, aber nicht installierbar {#viewer updated=2026-12-07}
+## Der Viewer ist installiert und öffnet jede Markdown-Datei {#viewer updated=2026-12-07}
 
 Der Viewer ist eine React-App in einem eigenen VS-Code-Tab und als HTML-Export. Gebaut ist:
 
@@ -63,7 +63,7 @@ Der Viewer ist eine React-App in einem eigenen VS-Code-Tab und als HTML-Export. 
 - Bearbeiten im Tab: Zeilen ziehen oder mit `⌥↑` und `⌥↓` verschieben, Status über ein Menü ändern. Der Viewer schreibt das sofort in die Markdown-Datei.
 - MPE-Vorschau, Viewer und Export nutzen dieselben Farben und Schriften aus `style.less`.
 
-Es fehlt der Weg in den Alltag. `package.json` beschreibt eine VS-Code-Erweiterung, aber es gibt kein Paket und keinen Eintrag in `install.sh`. Wer den Viewer sehen will, startet VS Code mit `--extensionDevelopmentPath`.
+`install.sh` registriert die Erweiterung einmal und verlinkt sie auf das Repo, Änderungen brauchen danach nur `npm run build` und einen Reload. `workbench.editorAssociations` macht den Viewer zur Ansicht für jede `.md`, MPE läuft dafür im Modus „Single Preview“ und öffnet seine Vorschau nur noch auf Befehl. „Quelle öffnen“ zeigt den Text daneben.
 
 ## Ungeprüft: Schreiben aus VS Code und `flow` im echten MPE {#ungeprueft updated=2026-12-07}
 
@@ -74,7 +74,7 @@ Es fehlt der Weg in den Alltag. `package.json` beschreibt eine VS-Code-Erweiteru
 ## Nächste Schritte {#next updated=2026-12-07}
 
 ```steps
-- [ ] install: Viewer in jedem VS-Code-Fenster verfügbar machen | owner: Agent | next: Erweiterung als VSIX bauen oder nach `~/.vscode/extensions` verlinken und in `install.sh` aufnehmen | done-when: Ein normal gestartetes VS Code öffnet `.canvas.md` im Viewer | updated: 2026-12-07
+- [x] install: Viewer in jedem VS-Code-Fenster verfügbar machen | owner: Agent | updated: 2026-12-07
   Ohne das bleibt der Viewer ein Prototyp, den nur die Entwicklungsinstanz zeigt.
 - [ ] woche: Eine Woche mit echten Canvassen im Viewer arbeiten | owner: Dennis | after: install | done-when: Dennis hat eine Woche lang Accenture-Canvasse im Viewer gelesen, verschoben und Status geändert, und die Fehler stehen hier | updated: 2026-12-07
   Das prüft zugleich das Schreiben aus dem echten VS-Code-Tab.

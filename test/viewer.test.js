@@ -133,6 +133,17 @@ test('a normal Visual Markdown document opens with its steps as points', async t
   assert.deepEqual(model.sections.map(section => [section.level, section.title]), [[2, 'Nächste Schritte'], [2, 'Savings']]);
 });
 
+test('a plain Markdown file keeps its steps blocks as examples', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'README.md');
+  await writeFile(file, '# Format\n\n```steps\n- [ ] lesen: Beispiel | updated: 2026-12-05\n```\n');
+  const model = await loadCanvas(file);
+  assert.equal(model.groups.flatMap(group => group.points).length, 0);
+  assert.doesNotMatch(model.html, /data-vm-points/);
+  assert.match(model.html, /Beispiel/);
+});
+
 test('a free document lists its sections and keeps wide tables scrollable', async t => {
   const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
   t.after(() => rm(root, { recursive: true, force: true }));

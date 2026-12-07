@@ -252,9 +252,10 @@ export function App({ initial }) {
                   </Tooltip>
                 </div>
               )}
-              {point && editor && (
+              {editor && (
                 <Tooltip content={t.source}>
-                  <Button size="icon" id="source" aria-label={t.source} onClick={() => editor.postMessage({ type: 'source', pointId: point.id })}><FileCode2 /></Button>
+                  {/* On a point page its own file or line, otherwise the document itself. */}
+                  <Button size="icon" id="source" aria-label={t.source} onClick={() => editor.postMessage({ type: 'source', pointId: point?.id })}><FileCode2 /></Button>
                 </Tooltip>
               )}
               {!reading && (

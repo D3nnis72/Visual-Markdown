@@ -20,7 +20,7 @@
             "filenamePattern": "*.canvas.md"
           }
         ],
-        "priority": "default"
+        "priority": "option"
       },
       {
         "viewType": "visualMarkdown.document",
@@ -30,7 +30,7 @@
             "filenamePattern": "*.md"
           }
         ],
-        "priority": "option"
+        "priority": "default"
       }
     ]
   },
@@ -43,7 +43,8 @@
     "preview": "node scripts/preview.mjs",
     "viewer": "node scripts/viewer.mjs",
     "check": "node scripts/check.mjs",
-    "patch-mpe": "node scripts/patch-mpe.mjs"
+    "patch-mpe": "node scripts/patch-mpe.mjs",
+    "install-extension": "node scripts/install-extension.mjs"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.1.14",

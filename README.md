@@ -26,15 +26,16 @@ git clone https://github.com/D3nnis72/Visual-Markdown.git ~/Projects/Visual-Mark
 ~/Projects/Visual-Markdown/install.sh
 ```
 
-Danach in den VS-Code-Einstellungen (`settings.json`) drei Werte setzen und mit `Cmd+Shift+P` und `Developer: Reload Window` neu laden:
+Danach in den VS-Code-Einstellungen (`settings.json`) vier Werte setzen und mit `Cmd+Shift+P` und `Developer: Reload Window` neu laden:
 
 ```json
 "markdown-preview-enhanced.enablePreviewScripts": true,
-"markdown-preview-enhanced.previewMode": "Previews Only",
-"markdown-preview-enhanced.puppeteerWaitForTimeout": 3000
+"markdown-preview-enhanced.previewMode": "Single Preview",
+"markdown-preview-enhanced.puppeteerWaitForTimeout": 3000,
+"workbench.editorAssociations": { "*.md": "visualMarkdown.document" }
 ```
 
-Die erste Einstellung schaltet die Kopierknöpfe ein. Die zweite sorgt dafür, dass ein Link auf eine andere `.md`-Datei wieder die Vorschau öffnet statt den Texteditor. Die dritte lässt den PDF-Export über Chrome (Puppeteer) drei Sekunden warten, bevor er druckt. Ohne sie druckt MPE direkt nach dem Laden, während Mermaid noch zeichnet: Diagramme fehlen dann oder ihre Kästen liegen übereinander. Zum Ausprobieren `examples/bausteine.md` öffnen und die Vorschau starten. Auf Windows liegt das Verzeichnis unter `%USERPROFILE%\.local\state\crossnote`, dort die Dateien manuell kopieren oder verlinken.
+Die erste Einstellung schaltet die Kopierknöpfe ein. Die zweite und die vierte machen den Canvas-Viewer zur Ansicht für jede `.md`-Datei, die MPE-Vorschau öffnest du bei Bedarf über „Markdown Preview Enhanced: Open Preview“. Im Modus „Previews Only“ würde MPE sich selbst als Editor für alle `.md` eintragen und den Viewer überdecken. Die dritte lässt den PDF-Export über Chrome (Puppeteer) drei Sekunden warten, bevor er druckt. Ohne sie druckt MPE direkt nach dem Laden, während Mermaid noch zeichnet: Diagramme fehlen dann oder ihre Kästen liegen übereinander. Zum Ausprobieren `examples/bausteine.md` öffnen und die Vorschau starten. Auf Windows liegt das Verzeichnis unter `%USERPROFILE%\.local\state\crossnote`, dort die Dateien manuell kopieren oder verlinken.
 
 Weil `install.sh` Symlinks setzt, landen Änderungen über `Markdown Preview Enhanced: Customize CSS` direkt in diesem Repo. Dann nur noch committen und pushen.
 
@@ -54,19 +55,11 @@ Im VS-Code-Tab lässt sich der Canvas auch direkt bearbeiten. Eine Zeile in der 
 
 Die Oberfläche ist eine React-App aus [shadcn/ui](https://ui.shadcn.com)-Bausteinen (Radix für Popover, Auswahl, Schalter, Tooltips und Dialog, cmdk für die Suche), Tailwind für das Styling und Motion für die Übergänge. Die Quellen liegen unter `src/viewer/app/`. `npm run build` bündelt sie mit esbuild zu `viewer/dist/app.js` und `viewer/dist/app.css`. Die Seite bettet beides zusammen mit den Canvas-Daten als JSON ein, deshalb funktionieren VS-Code-Tab und HTML-Export ohne Netzwerk. Der Inhalt eines Punkts kommt weiter aus dem Visual-Markdown-Renderer und dem Theme aus `style.less`. Die App nimmt ihre Farben aus denselben `--vm-*`-Werten, deshalb sehen Karten, Tabellen, Schrittlisten und Diagramme in Viewer, Export und MPE-Vorschau gleich aus: fast schwarze Fläche im Dunklen, eine Flächenebene mit feinen Linien, keine Schatten, Bernstein als Akzent und Monospace für Kennungen und Code. Mermaid-Diagramme und Charts rendert der Export vorab zu SVG und setzt sie direkt in die Seite, deshalb gelten für sie dieselben hellen und dunklen Theme-Farben wie in der Vorschau. Bei aktivierter Einstellung für reduzierte Bewegung entfallen die Animationen.
 
-Für einen lokalen Test im Repo brauchst du Node.js ab 22.12 und VS Code ab 1.110.
+Der Viewer braucht Node.js ab 22.12 und VS Code ab 1.110. `install.sh` richtet ihn mit ein, einzeln geht es mit `npm run install-extension`. Das Skript baut die App, registriert die Erweiterung einmal über ein kleines Paket und ersetzt deren Ordner unter `~/.vscode/extensions` durch einen Link auf dieses Repo. Nach Änderungen reichen danach `npm run build` und „Developer: Reload Window“.
 
-```bash
-npm ci
-npm run build
-code --extensionDevelopmentPath="$PWD" examples/viewer
-# ohne den Befehl code im Terminal:
-"/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code" --extensionDevelopmentPath="$PWD" examples/viewer
-```
+Mit der Einstellung `workbench.editorAssociations` von oben öffnet jede `.md`-Datei im Viewer, ob Canvas, Statusseite oder README. „Quelle öffnen“ oben rechts zeigt den Text daneben im Texteditor, auf einer Punktseite die Datei oder Zeile des Punkts. Ohne die Einstellung öffnen nur Dateien im Viewer, für die kein anderer Editor eingetragen ist, sonst hilft „Reopen Editor With → Visual Markdown Viewer“. Zum Entwickeln an der Erweiterung selbst startet `code --extensionDevelopmentPath="$PWD" examples/viewer` eine eigene Instanz.
 
-Öffne in der Entwicklungsinstanz die [Paketprüfung](examples/viewer/paketpruefung.canvas.md) über den Explorer. VS Code öffnet Dateien mit der Endung `.canvas.md` im Viewer. Bei einem bereits geöffneten Quelltext wählst du im Tab-Menü „Reopen Editor With → Visual Markdown Canvas“.
-
-Jedes andere Visual-Markdown-Dokument lässt sich ebenfalls im Viewer öffnen: im Tab-Menü „Reopen Editor With → Visual Markdown Viewer“. Der Text erscheint dann als Canvas, und jeder `steps`-Block wird an seiner Stelle zur Punktliste. Jeder Schritt ist ein Punkt mit eigener Seite: Status, Priorität, Thema (die Überschrift über dem Block), Zuständige und Datum als Chips, darunter Beschreibung, aktueller Stand, nächster Schritt, Ziel, Abhängigkeiten und „Mehr dazu“. Ein Link auf einen Abschnitt führt zurück in den Text, ein Link auf ein anderes Dokument öffnet es im Viewer. Status ändern und Verschieben schreiben in die `steps`-Zeile: Das Kästchen und `workflow:` passen sich an, wobei `workflow:` nur dort steht, wo das Kästchen allein nicht reicht. Schritte lassen sich nur innerhalb ihres Blocks verschieben, damit `after:` gültig bleibt. „Quelle öffnen“ springt zur Zeile des Schritts. Ein Dokument ganz ohne Schritte, etwa eine Ticketsammlung, liest sich wie ein Dokument: Filter, Layout und Anzeige entfallen, oben steht die Zahl der Abschnitte. Auf breiten Fenstern steht rechts ein Inhaltsverzeichnis der Überschriften zweiter Ebene, das beim Scrollen mitläuft, und `⌘K` findet jeden Abschnitt. Breite Tabellen scrollen seitlich, statt Wörter und Zahlen in schmalen Zellen zu brechen.
+Eine Datei ohne `visual:` im Frontmatter, etwa eine README, liest sich als Dokument, und ihre `steps`-Blöcke bleiben Beispiele. Ein Visual-Markdown-Dokument erscheint im Viewer als Canvas, und jeder `steps`-Block wird an seiner Stelle zur Punktliste. Jeder Schritt ist ein Punkt mit eigener Seite: Status, Priorität, Thema (die Überschrift über dem Block), Zuständige und Datum als Chips, darunter Beschreibung, aktueller Stand, nächster Schritt, Ziel, Abhängigkeiten und „Mehr dazu“. Ein Link auf einen Abschnitt führt zurück in den Text, ein Link auf ein anderes Dokument öffnet es im Viewer. Status ändern und Verschieben schreiben in die `steps`-Zeile: Das Kästchen und `workflow:` passen sich an, wobei `workflow:` nur dort steht, wo das Kästchen allein nicht reicht. Schritte lassen sich nur innerhalb ihres Blocks verschieben, damit `after:` gültig bleibt. „Quelle öffnen“ springt zur Zeile des Schritts. Ein Dokument ganz ohne Schritte, etwa eine Ticketsammlung, liest sich wie ein Dokument: Filter, Layout und Anzeige entfallen, oben steht die Zahl der Abschnitte. Auf breiten Fenstern steht rechts ein Inhaltsverzeichnis der Überschriften zweiter Ebene, das beim Scrollen mitläuft, und `⌘K` findet jeden Abschnitt. Breite Tabellen scrollen seitlich, statt Wörter und Zahlen in schmalen Zellen zu brechen.
 
 Die Canvas-Datei ist ein normales Visual-Markdown-Dokument mit einem Titel und Themen als Überschriften zweiter Ebene. Davor, dazwischen und danach darf beliebiger Text stehen, auch Karten, Tabellen, Charts und Diagramme. Eine Liste, deren Einträge alle auf Punktdateien verlinken, zeigt der Viewer an genau dieser Stelle als Punktliste mit Status und Datum. Der Umschalter rechts neben dem Titel wechselt zwischen „Dokument“, also dem Text mit seinen Punktlisten, und „Nur Punkte“, einer Tabelle aller Punkte ohne den Text, gruppiert nach Status oder Thema. Die Filter nach Status stehen im Dokument direkt über der ersten Punktliste und gelten für alle Listen der Seite. Ein Punkt beginnt mit einem Titel. Darauf kann `workflow: todo`, `workflow: review` oder ein anderer [Zustand der Arbeitsliste](#steps) folgen. Danach steht die Beschreibung in Markdown. Der Viewer übernimmt die Kennung aus dem Dateinamen und liest Punktdateien und Bilder im Projektordner.
 

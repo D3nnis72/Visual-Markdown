@@ -118,6 +118,8 @@ class CanvasEditor {
             const position = new vscode.Position(point.line - 1, 0);
             await vscode.window.showTextDocument(vscode.Uri.file(point.path), { selection: new vscode.Range(position, position), preview: false });
           } else if (point) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(point.path), 'default');
+          // Without a point: the document itself, as text beside the viewer.
+          else if (!message.pointId) await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.Beside, preview: false });
         } else if (message.type === 'move') {
           const point = points().find(candidate => candidate.id === message.id);
           await write(document, text => moveListItem(text, message, point?.kind === 'step' ? stepItem : linkedPoint(pointOf)));
