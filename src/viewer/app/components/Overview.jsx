@@ -5,6 +5,8 @@ import { cn } from '../lib.js';
 import { DisplayOptions } from './DisplayOptions.jsx';
 import { Tabs } from './ListView.jsx';
 
+const count = (n, one, many) => <><span className="font-mono">{n}</span> {n === 1 ? one : many}</>;
+
 /** Switches the whole page: the document with its text, or only the points grouped in one table. */
 function LayoutSwitch({ t, layout, onChange }) {
   return (
@@ -16,7 +18,7 @@ function LayoutSwitch({ t, layout, onChange }) {
           data-layout={key}
           aria-pressed={layout === key}
           onClick={() => onChange(key)}
-          className={cn('relative inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60',
+          className={cn('relative inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 whitespace-nowrap text-[12.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring/60',
             layout === key ? 'text-foreground' : 'text-muted-foreground hover:text-foreground')}
         >
           {layout === key && (
@@ -51,6 +53,7 @@ export function OverviewHeader({ data, t, view, update, controls = true }) {
   const sections = (data.sections ?? []).filter(section => section.level === 2).length;
   // A free document without points is read, not worked through: no filters or layouts.
   const free = !data.points.length;
+  const steps = data.points.every(point => point.kind === 'step');
   return (
     <>
       <div className="mb-6 flex items-start justify-between gap-4 px-3">
@@ -60,8 +63,8 @@ export function OverviewHeader({ data, t, view, update, controls = true }) {
             {data.status && <span className="text-foreground/80">{data.status} · </span>}
             {data.asOf && <span>{t.asOf} <span className="font-mono">{formatDate(data.asOf, data.lang)}</span> · </span>}
             {free
-              ? <><span className="font-mono">{sections}</span> {t.sectionsLabel}</>
-              : <><span className="font-mono">{data.points.length}</span> {data.points.every(point => point.kind === 'step') ? t.stepsLabel : t.pointsLabel} · <span className="font-mono">{topics}</span> {t.topicsLabel}</>}
+              ? count(sections, t.sectionLabel, t.sectionsLabel)
+              : <>{steps ? count(data.points.length, t.stepLabel, t.stepsLabel) : count(data.points.length, t.pointLabel, t.pointsLabel)} · {count(topics, t.topicLabel, t.topicsLabel)}</>}
           </p>
         </div>
         {!free && <div className="mt-1.5"><LayoutSwitch t={t} layout={view.layout} onChange={layout => update({ layout })} /></div>}
