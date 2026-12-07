@@ -49,7 +49,7 @@ Gezählt sind Markdown-Dateien mit `visual:` im Frontmatter unter `~/Documents/P
 | LioCare, Onboarding-automation, Goldgräber | je 2 |
 | Surventis | 1 |
 
-Am häufigsten kommen Arbeitslisten vor: 35 Dokumente haben einen `steps`-Block, 20 nutzen Karten, 14 Charts und 4 den Block `flow`. Sechs Schritte holen ihren Ticketstatus automatisch aus Linear, der lokale Dienst dafür läuft. Seit dem 7. Dezember prüft `npm run check` die Schreibregeln, die vorher nur im Skill standen. Ein Vergleichstest mit neun Läufen hat gezeigt, dass der Skilltext danach kaum noch etwas beiträgt ([Auswertung](../../../eval/skill-ablation/README.md)). Der Skill `visual-markdown` führt Agents deshalb nur noch zum Repo und zum Check.
+Am häufigsten kommen Arbeitslisten vor: 35 Dokumente haben einen `steps`-Block, 20 nutzen Karten, 14 Charts und 4 den Block `flow`. Sechs Schritte holen ihren Ticketstatus automatisch aus Linear, der lokale Dienst dafür läuft. Seit dem 7. Dezember prüft `npm run check` die Schreibregeln, die vorher nur im Skill standen. Ein Vergleichstest mit neun Läufen hat gezeigt, dass der gekürzte Skill danach noch knapp vorn liegt ([Auswertung](../../../eval/skill-ablation/README.md)). Er bleibt, neue Regeln werden möglichst Prüfungen.
 
 Damit ist die alte Roadmap erfüllt: Die Accenture-Statusseiten werden seit Wochen in Visual Markdown gepflegt, und Entscheidungen stehen dort als Karten mit ihren IDs.
 

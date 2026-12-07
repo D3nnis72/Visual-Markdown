@@ -1,6 +1,6 @@
 # Visual Markdown
 
-Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE) in VS Code wie ein Projektwerkzeug aussieht und für LLMs trotzdem schlankes Markdown bleibt: Stand-Band, Arbeitsliste mit Abhängigkeiten, Karten, Diagramme aus Tabellen, Badges und Wasserzeichen für interne PDFs. Dazu kommen ein Notion-Look für alles andere, passend gestylte Mermaid-Diagramme, ein Check-Skript und ein Agent-Skill. Die Dateien bleiben `.md` und sind auf GitHub und ohne Renderer lesbar.
+Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE) in VS Code wie ein Projektwerkzeug aussieht und für LLMs trotzdem schlankes Markdown bleibt: Stand-Band, Arbeitsliste mit Abhängigkeiten, Karten, Diagramme aus Tabellen, Badges und Wasserzeichen für interne PDFs. Dazu kommen ein Notion-Look für alles andere, passend gestylte Mermaid-Diagramme, ein Check-Skript und Agent-Skills. Die Dateien bleiben `.md` und sind auf GitHub und ohne Renderer lesbar.
 
 ## Was drin ist
 
@@ -10,7 +10,8 @@ Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE)
 | `parser.js` | Bausteine für das Preview, erzeugt aus `src/`, nicht von Hand ändern |
 | `src/` | Kern zum Einlesen, Prüfen und Rendern sowie der Adapter für MPE |
 | `config.js` | Crossnote-Config mit der Mermaid-Konfiguration: klassischer Look, Schrift, Abstände, gerade Linien |
-| `skills/visual-markdown` | Agent-Skill, der Agents in anderen Repos zu diesem Repo und zu `npm run check` führt. Die Regeln selbst prüft der Check |
+| `skills/visual-markdown` | Agent-Skill: wann welcher Baustein passt, wie man eine Seite aufbaut und pflegt. Was sich mechanisch prüfen lässt, prüft `npm run check` |
+| `skills/mermaid-theme` | Agent-Skill: welche Theme-Klasse ein Knoten bekommt |
 | `scripts/check.mjs` | Check-Skript mit denselben Parsern wie der Renderer, `npm run check -- datei.md` |
 | `visual-markdown.js` | Kopierknöpfe im Preview, wird von `install.sh` ins MPE-Verzeichnis kopiert |
 | `examples/bausteine.md` | Testseite mit allen Bausteinen, nach Änderungen im MPE-Preview öffnen. Die Bilder für `gallery` liegen in `examples/bilder/` |

@@ -1,6 +1,6 @@
 # Welcher Agent-Text sich lohnt
 
-Seit `npm run check` die mechanischen Schreibregeln prüft, bringt zusätzlicher Text für Agents messbar wenig. Neun Läufe mit drei Textständen haben je zwei echte Aufgaben gelöst: eine rohe Notiz in eine Statusseite umwandeln und eine bestehende Seite mit Neuigkeiten aktualisieren. Der volle Skill lag in jedem Lauf vorn, aber nur 3 Punkte vor der README und 8 vor der Minimalanweisung. Die vorher festgelegte Schwelle waren 6 Punkte je Stufe. Deshalb ist der Skilltext gelöscht und der Verweis auf README und Beispiele aus den Anweisungen für Agents entfernt. Die gefundenen Fehlerbilder sind jetzt Prüfungen im Check.
+Seit `npm run check` die mechanischen Schreibregeln prüft, bringt zusätzlicher Text für Agents nur noch wenig, aber verlässlich etwas. Neun Läufe mit drei Textständen haben je zwei echte Aufgaben gelöst: eine rohe Notiz in eine Statusseite umwandeln und eine bestehende Seite mit Neuigkeiten aktualisieren. Der volle Skill lag in jedem Lauf vorn, aber nur 3 Punkte vor der README und 8 vor der Minimalanweisung. Die vorher festgelegte Schwelle waren 6 Punkte je Stufe. Nach der Regel wäre der Skilltext entfallen. Behalten wird trotzdem Stand A, siehe Ergebnis. Die gefundenen Fehlerbilder sind jetzt Prüfungen im Check.
 
 ## Aufbau
 
@@ -22,7 +22,7 @@ Jeder Lauf war Claude Opus 5.5 (effort medium) in einem eigenen Worktree, auf ei
 | B | 121, 121, 121 | 121 | 104, 104, 104 | 17, 17, 17 |
 | C | 117, 116, 116 | 116 | 104, 102, 102 | 13, 14, 14 |
 
-A minus B ist 3, B minus C ist 5, beides liegt unter der Schwelle von 6. Nach der vorab festgelegten Regel entfallen deshalb der Skilltext und der Verweis auf README und Beispiele. Die Ausgaben jedes Laufs liegen unter [results/](results/).
+A minus B ist 3, B minus C ist 5, beides liegt unter der Schwelle von 6. Nach der vorab festgelegten Regel wären der Skilltext und der Verweis auf README und Beispiele entfallen. Weil A jeden einzelnen Lauf gewonnen hat und der Abstand beim Urteil des Bewerters liegt, also genau dort, wo kein Check hilft, hat Dennis am 7. Dezember entschieden, Stand A zu behalten. Gelöscht bleiben nur die Testszenarien, die kein Lauf geöffnet hat. Die Ausgaben jedes Laufs liegen unter [results/](results/).
 
 ## Wo Text geholfen oder geschadet hat
 
