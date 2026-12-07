@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { loadCanvas, loadDocument, sectionLines } from '../src/viewer/canvas.js';
 import { renderPage, renderPrint } from '../src/viewer/page.js';
-import { nextZoom } from '../src/viewer/app/view.js';
+import { nextZoom, outlineLayout } from '../src/viewer/app/view.js';
 import { scopeIds } from '../src/viewer/scope-ids.js';
 
 test('a saved point update drives both views and keeps the existing chart available offline', async t => {
@@ -190,4 +190,24 @@ test('text size steps through fixed sizes and 0 resets it', () => {
   assert.equal(nextZoom(1.6, 1), 1.6);
   assert.equal(nextZoom(0.7, -1), 0.7);
   assert.equal(nextZoom(1.4, 0), 1);
+});
+
+test('the outline sits beside wide text by itself and opens on demand everywhere else', () => {
+  const base = { column: 860, zoom: 1, count: 8 };
+  assert.deepEqual(outlineLayout({ ...base, width: 1500 }), { visible: true, placement: 'side' });
+  assert.deepEqual(outlineLayout({ ...base, width: 1100 }), { visible: false, placement: null });
+  assert.deepEqual(outlineLayout({ ...base, width: 1100, mode: 'open' }), { visible: true, placement: 'dock' });
+  assert.deepEqual(outlineLayout({ ...base, width: 640, mode: 'open' }), { visible: true, placement: 'overlay' });
+  assert.deepEqual(outlineLayout({ ...base, width: 1500, mode: 'closed' }), { visible: false, placement: null });
+  assert.deepEqual(outlineLayout({ ...base, width: 1500, zoom: 1.4 }), { visible: false, placement: null });
+  assert.equal(outlineLayout({ ...base, width: 1500, count: 0, mode: 'open' }).visible, false);
+});
+
+test('headings inside a rendered block do not become sections', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'README.md');
+  await writeFile(file, '# Format\n\n## Beispiel\n\n```steps\n- [ ] a: Eins\n- [ ] b: Zwei | after: a\n```\n');
+  const model = await loadCanvas(file);
+  assert.deepEqual(model.sections.map(section => section.title), ['Beispiel']);
 });

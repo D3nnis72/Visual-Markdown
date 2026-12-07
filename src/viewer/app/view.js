@@ -9,3 +9,17 @@ export function nextZoom(current, direction) {
   const at = index < 0 ? ZOOMS.length - 1 : index;
   return ZOOMS[Math.min(ZOOMS.length - 1, Math.max(0, at + direction))];
 }
+
+export const OUTLINE_WIDTH = 272;
+
+/**
+ * Where the outline goes. On wide windows it sits beside the text by itself ("side"). Opened on a narrower
+ * window it takes a column on the right and the text moves left ("dock"); on very narrow ones it floats over the text.
+ * mode is "auto" until the reader toggles it, then "open" or "closed".
+ */
+export function outlineLayout({ mode = 'auto', width, column, zoom = 1, count }) {
+  const room = count >= 3 && width >= 1400 && width >= column * zoom + 2 * 260;
+  const visible = count > 0 && (mode === 'open' || (mode === 'auto' && room));
+  if (!visible) return { visible, placement: null };
+  return { visible, placement: room ? 'side' : width >= 760 ? 'dock' : 'overlay' };
+}

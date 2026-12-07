@@ -146,7 +146,7 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
 .vm-lightbox-graph figure.viewer-graph .mermaid { margin: 0; height: 100%; }
 
 @media print {
-  .vm-fold, .vm-heading-link, #to-top, .vm-progress { display: none !important; }
+  .vm-fold, .vm-heading-link, #to-top, .vm-read-progress, #outline, .vm-feedback-handle { display: none !important; }
 }
 
 /* Feedback handle in the left margin of the block under the mouse. */
@@ -156,3 +156,6 @@ body.preview-container .vm-app .markdown-preview.markdown-preview .mermaid { --m
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); transition: color 120ms;
 }
 .vm-feedback-handle:hover { color: var(--vm-text); }
+
+/* With the outline as a column on the right, the button back to the top moves out of its way. */
+body:has(#outline:not([data-placement="side"])) #to-top { right: 292px; }

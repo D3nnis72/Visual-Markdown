@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { Outline } from './Outline.jsx';
-import { WIDTHS } from '../view.js';
+import { OUTLINE_WIDTH } from '../view.js';
 import { PriorityIcon } from './PointView.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
@@ -93,7 +93,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls, folding }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls, folding, outline, onCloseOutline }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -143,9 +143,17 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
   const rowProps = { points, shown, t, view, lang, onOpen, onHover: setSelected };
 
   return (
+    // A docked outline takes a column on the right; the text centres in what is left.
+    <div style={outline === 'dock' ? { paddingRight: OUTLINE_WIDTH / view.zoom } : undefined}>
     <div id="canvas" className="mx-auto w-full max-w-[calc(860px*var(--vm-wide,1))] px-4 pt-10 pb-24 sm:px-8">
       {header}
-      <Outline sections={data.sections ?? []} t={t} scrollRef={scrollRef} onSection={onAnchor} zoom={view.zoom} column={860 * (WIDTHS[view.width] ?? 1)} />
+      <Outline
+        sections={data.sections ?? []} t={t} scrollRef={scrollRef} placement={outline} folded={view.folded} onClose={onCloseOutline}
+        onSection={id => {
+          onAnchor(id);
+          if (outline === 'overlay') onCloseOutline();
+        }}
+      />
       <Prose
         html={html}
         onOpenPoint={onOpen}
@@ -166,6 +174,7 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
           <PointRows ids={rest} {...rowProps} selectedId={selected} />
         </>
       )}
+    </div>
     </div>
   );
 }

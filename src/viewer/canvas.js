@@ -238,6 +238,8 @@ const plain = html => html.replace(/<[^>]+>/g, '').replace(/&(amp|lt|gt|quot|#39
 function outline(html) {
   const sections = [];
   const text = html.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (match, level, attributes, content) => {
+    // Headings the renderer draws inside a block, such as the stage titles of a steps list, are not sections.
+    if (/\sclass="[^"]*\bvm-/.test(attributes)) return match;
     let id = /\sid="([^"]+)"/.exec(attributes)?.[1];
     if (!id) {
       id = `punkt-canvas--abschnitt-${sections.length + 1}`;

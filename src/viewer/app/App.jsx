@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, ChevronUp, FileCode2, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, FileCode2, ListTree, Search, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -9,7 +9,7 @@ import { FeedbackContext, FeedbackDialog } from './components/Feedback.jsx';
 import { Lightbox, MediaContext } from './components/Lightbox.jsx';
 import { ScrollAids } from './components/ScrollAids.jsx';
 import { ViewMenu } from './components/ViewMenu.jsx';
-import { WIDTHS, nextZoom } from './view.js';
+import { WIDTHS, nextZoom, outlineLayout } from './view.js';
 import { OverviewControls, OverviewHeader } from './components/Overview.jsx';
 import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
@@ -105,7 +105,7 @@ export function App({ initial }) {
     const sections = data.sections ?? [];
     const at = sections.findIndex(section => section.id === id || section.id.endsWith('--' + id));
     const owner = at >= 0 ? sections.slice(0, at + 1).findLast(section => section.level === 2) : null;
-    if (owner && owner.id !== sections[at].id && view.folded.includes(owner.id)) update({ folded: view.folded.filter(folded => folded !== owner.id) });
+    if (owner && view.folded.includes(owner.id)) update({ folded: view.folded.filter(folded => folded !== owner.id) });
     if (route.view === 'list' && view.layout === 'canvas') {
       document.querySelector(`#canvas [id$="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
@@ -134,6 +134,20 @@ export function App({ initial }) {
     if (kind === 'pdf') setToast(t.pdfRunning);
   }, [t]);
   useScrollSync({ scrollRef, data, active: route.view === 'list' && view.layout === 'canvas' });
+
+  // The outline: by itself where there is room, on demand everywhere else.
+  const [windowWidth, setWindowWidth] = useState(() => innerWidth);
+  useEffect(() => {
+    const onResize = () => setWindowWidth(innerWidth);
+    addEventListener('resize', onResize);
+    return () => removeEventListener('resize', onResize);
+  }, []);
+  const onCanvas = route.view === 'list' && (view.layout === 'canvas' || !data.points.length);
+  const outline = outlineLayout({
+    mode: view.outline, width: windowWidth, column: 860 * (WIDTHS[view.width] ?? 1), zoom: view.zoom,
+    count: onCanvas ? (data.sections ?? []).length : 0,
+  });
+  const toggleOutline = useCallback(() => update({ outline: outline.visible ? 'closed' : 'open' }), [update, outline.visible]);
   // Feedback goes to the extension, which keeps it in the repo's inbox for the next learning pass.
   const sendFeedback = useCallback(note => {
     const section = (data.sections ?? []).find(candidate => candidate.id === note.headingId);
@@ -251,6 +265,11 @@ export function App({ initial }) {
         update({ zoom: nextZoom(view.zoom, key === '0' ? 0 : key === '-' ? -1 : 1) });
         return;
       }
+      if (key === 'g' && onCanvas && (data.sections ?? []).length) {
+        event.preventDefault();
+        toggleOutline();
+        return;
+      }
       if (key === '/') {
         event.preventDefault();
         setMenu(true);
@@ -275,7 +294,7 @@ export function App({ initial }) {
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : 'list';
@@ -327,6 +346,11 @@ export function App({ initial }) {
                     <Button size="icon" aria-label={t.next} disabled={position >= visible.length - 1} onClick={() => step(1)}><ChevronDown /></Button>
                   </Tooltip>
                 </div>
+              )}
+              {onCanvas && (data.sections ?? []).length > 0 && (
+                <Tooltip content={t.outline} shortcut="G">
+                  <Button size="icon" id="outline-toggle" aria-label={t.outline} aria-pressed={outline.visible} data-state={outline.visible ? 'open' : 'closed'} onClick={toggleOutline}><ListTree /></Button>
+                </Tooltip>
               )}
               <ViewMenu t={t} view={view} update={update} sections={!point && !reading && view.layout === 'canvas' ? (data.sections ?? []).filter(section => section.level === 2).length : 0} onFoldAll={foldAll} />
               {editor && (
@@ -398,6 +422,8 @@ export function App({ initial }) {
                     header={<OverviewHeader data={data} t={t} view={view} update={update} controls={false} />}
                     controls={<OverviewControls data={data} t={t} view={view} update={update} />}
                     folding={folding}
+                    outline={outline.placement}
+                    onCloseOutline={() => update({ outline: 'closed' })}
                   />
                   )}
                   </motion.div>

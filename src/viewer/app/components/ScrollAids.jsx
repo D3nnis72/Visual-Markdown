@@ -37,7 +37,7 @@ export function ScrollAids({ scrollRef, t, screen }) {
     <>
       {state.long && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-12 z-20 h-px">
-          <div className="vm-progress h-full origin-left bg-primary/70" style={{ transform: `scaleX(${state.progress})` }} />
+          <div className="vm-read-progress h-full origin-left bg-primary/70" style={{ transform: `scaleX(${state.progress})` }} />
         </div>
       )}
       <AnimatePresence>
