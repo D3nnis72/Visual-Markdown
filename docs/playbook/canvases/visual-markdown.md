@@ -76,8 +76,8 @@ Der Viewer ist eine React-App in einem eigenen VS-Code-Tab und als HTML-Export. 
 ```steps
 - [x] install: Viewer in jedem VS-Code-Fenster verfügbar machen | owner: Agent | updated: 2026-12-07
   Ohne das bleibt der Viewer ein Prototyp, den nur die Entwicklungsinstanz zeigt.
-- [x] komfort: PDF-Export, Textgröße und Breite, Einklappen, Bilder groß, Scroll-Sync und Feedback-Knopf | owner: Agent | after: install | updated: 2026-12-07
-  Macht die Probewoche realistisch und zeigt, ob der Viewer den PDF-Export von MPE ersetzen kann.
+- [x] komfort: Lesekomfort im Viewer und Feedback-Knopf | owner: Agent | after: install | updated: 2026-12-07
+  PDF-Export, Textgröße und Breite, Einklappen, Bilder groß und Scroll-Sync. Macht die Probewoche realistisch und zeigt, ob der Viewer den PDF-Export von MPE ersetzen kann.
 - [ ] woche: Eine Woche mit echten Canvassen im Viewer arbeiten | owner: Dennis | after: install | done-when: Dennis hat eine Woche lang Accenture-Canvasse im Viewer gelesen, verschoben und Status geändert, und die Fehler stehen hier | updated: 2026-12-07
   Das prüft zugleich das Schreiben aus dem echten VS-Code-Tab.
 - [ ] lernrunde: Erstes Feedback aus dem Viewer in Skill, Check und Renderer übernehmen | owner: Agent | after: woche | done-when: Alle Notizen der Woche sind mit `npm run feedback -- --done` beantwortet | updated: 2026-12-07

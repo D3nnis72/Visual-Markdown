@@ -52,3 +52,45 @@ test('flags a status line in the text when the band already shows the status', (
   assert.deepEqual(check(front('  status: Läuft\n') + '\n> **Status:** Läuft noch.\n'), ['9 warning Status steht schon im Band aus `visual.status`, die Zeile im Text doppelt ihn']);
   assert.deepEqual(check(front() + '\n> **Status:** Läuft noch.\n'), []);
 });
+
+test('a step title longer than a viewer row shows is a warning', () => {
+  const long = 'Procurement Agent → RFQ → Supplier overview: Offer totals omit item coverage and declined items';
+  const md = front() + '\n```steps\n- [ ] a: ' + long + ' | updated: 2026-11-09\n  B\n```\n';
+  assert.ok(check(md).some(f => /^9 warning Titel von `a` hat \d+ Zeichen/.test(f)), check(md).join('\n'));
+});
+
+test('the same next action on three open steps belongs in a step of its own', () => {
+  const step = id => `- [ ] ${id}: ${id.toUpperCase()} | next: Ticket schreiben | updated: 2026-11-09\n  B`;
+  const md = front() + '\n```steps\n' + ['a', 'b', 'c'].map(step).join('\n') + '\n- [x] d: D | next: Ticket schreiben | updated: 2026-11-09\n```\n';
+  assert.deepEqual(check(md).filter(f => /next/.test(f)), ['9 warning 3 offene Schritte haben dasselbe `next: Ticket schreiben`. Das ist ein eigener Schritt']);
+});
+
+test('a glossary with more than ten terms is a warning', () => {
+  const terms = Array.from({ length: 11 }, (_, i) => `T${i}: Bedeutung ${i}`).join('\n');
+  assert.ok(check(front() + '\n```glossary\n' + terms + '\n```\n').some(f => /Glossar mit 11 Begriffen/.test(f)));
+});
+
+test('the page language must match lang', () => {
+  const english = 'The supplier is asked to confirm the order, and the agent will check that the dates are correct for this site. '.repeat(4);
+  assert.ok(check(front() + '\n' + english + '\n').includes('1 warning Der Text ist Englisch, aber `lang: en` fehlt unter `visual:`'));
+  assert.deepEqual(check(front('  lang: en\n') + '\n' + english + '\n').filter(f => /lang/.test(f)), []);
+  const german = 'Der Lieferant soll die Bestellung bestätigen, und der Agent prüft, ob die Daten für den Standort stimmen und nicht fehlen. '.repeat(4);
+  assert.ok(check(front('  lang: en\n') + '\n' + german + '\n').some(f => /German but `lang: en` is set/.test(f)));
+});
+
+test('Mermaid nodes take a theme class and never colours', () => {
+  const md = front() + '\n```mermaid\nflowchart LR\n  A["Export"]:::code --> B{"Klar?"}\n  B -- ja --> C(["Fertig"]):::ok\n  B -- nein --> D["Eine sehr lange Beschriftung ohne Umbruch, die über vierzig Zeichen geht"]:::human\n  class C ok\n  E[(Ablage)]:::blau\n  classDef x fill:#f00\n  style A fill:#fff\n```\n';
+  assert.deepEqual(check(md).filter(f => !/älter/.test(f)), [
+    '10 warning Entscheidung `B` als Raute: im Theme als Sechseck `{{"…"}}` schreiben',
+    '10 warning Knoten `B` hat keine Klasse (`:::code`, `:::human`, …)',
+    '12 warning Beschriftung von `D` ist länger als 40 Zeichen ohne `<br/>`',
+    '14 warning Klasse `blau` gibt es im Theme nicht, erlaubt sind code, llm, human, gate, store, accent, ok, warn, bad, dot',
+    '15 warning `classDef` im Diagramm: Farben kommen aus dem Theme, Knoten bekommen nur eine Klasse',
+    '16 warning `style` im Diagramm: Farben kommen aus dem Theme, Knoten bekommen nur eine Klasse',
+  ]);
+});
+
+test('the node of a flow block is checked like a Mermaid diagram, its notes are not', () => {
+  const md = front() + '\n```flow\nflowchart LR\n  A["Prüfen"]:::human --> B{{"Ok?"}}:::gate\n---\nA: Text mit #fff und {Klammern} | gebaut\n```\n';
+  assert.deepEqual(check(md).filter(f => /Klasse|Raute|Farben/.test(f)), []);
+});

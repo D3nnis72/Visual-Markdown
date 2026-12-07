@@ -12,6 +12,51 @@ import { SHARE_VALUES } from './share.js';
 import { collectReferences } from './references.js';
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+// A viewer row shows about 60 characters of a step title; well past that the distinguishing words get cut off.
+export const STEP_TITLE_MAX = 80;
+export const GLOSSARY_MAX = 10;
+// The node classes style.less defines for Mermaid; anything else renders unstyled.
+export const MERMAID_CLASSES = ['code', 'llm', 'human', 'gate', 'store', 'accent', 'ok', 'warn', 'bad', 'dot'];
+const MERMAID_LABEL_MAX = 40;
+const ENGLISH = /\b(the|and|is|are|with|for|this|that|not|of|to|be|will|should|which)\b/gi;
+const GERMAN = /\b(der|die|das|und|ist|sind|mit|für|nicht|ein|eine|wird|auf|den|dem|zu|von)\b/gi;
+
+/** Mermaid rules of the theme: nodes take a class from style.less and never define colours themselves. */
+function checkMermaid(body, firstLine, add) {
+  body.forEach((line, index) => {
+    const at = firstLine + index;
+    if (/^\s*(classDef|style|linkStyle)\b/.test(line)) add('warning', at, 'checkMermaidColors', { what: line.trim().split(/\s/)[0] });
+    else if (/%%\{\s*init/.test(line)) add('warning', at, 'checkMermaidColors', { what: '%%{init}%%' });
+    else if (/#[0-9a-f]{3}(?:[0-9a-f]{3})?\b/i.test(line.replace(/"[^"]*"/g, ''))) add('warning', at, 'checkMermaidColors', { what: 'hex' });
+  });
+  if (!/^\s*(flowchart|graph)\b/.test(body.find(line => line.trim()) ?? '')) return;
+  const defined = new Map();
+  const classed = new Set();
+  body.forEach((line, index) => {
+    if (/^\s*(subgraph|end\b|direction\b|%%)/.test(line)) return;
+    const assigned = /^\s*class\s+([\w,\s]+?)\s+(\w+)\s*;?\s*$/.exec(line);
+    if (assigned) {
+      for (const id of assigned[1].split(',')) classed.add(id.trim());
+      if (!MERMAID_CLASSES.includes(assigned[2])) add('warning', firstLine + index, 'checkMermaidClass', { name: assigned[2] });
+      return;
+    }
+    // Edge labels are text, not nodes.
+    const text = line.replace(/\|[^|]*\|/g, ' ').replace(/--\s[^->]*?\s?-->/g, '-->');
+    for (const node of text.matchAll(/(?:^|[\s;&>-])([A-Za-z_][\w]*)\s*(\(\(|\(\[|\[\(|\[\[|\[\/|\{\{|\[|\(|\{|>)(.*?)(\)\)|\]\)|\)\]|\]\]|\/\]|\}\}|\]|\)|\})(?::::(\w+))?/g)) {
+      const [, id, open, label, , cls] = node;
+      if (!defined.has(id)) defined.set(id, firstLine + index);
+      if (cls) {
+        classed.add(id);
+        if (!MERMAID_CLASSES.includes(cls)) add('warning', firstLine + index, 'checkMermaidClass', { name: cls });
+      }
+      if (open === '{') add('warning', firstLine + index, 'checkMermaidDiamond', { id });
+      const words = label.replace(/^["'(\[]+|["')\]]+$/g, '').split(/<br\s*\/?>/i).map(part => part.replace(/<[^>]+>/g, ''));
+      if (words.some(part => part.length > MERMAID_LABEL_MAX)) add('warning', firstLine + index, 'checkMermaidLabel', { id, max: MERMAID_LABEL_MAX });
+    }
+    for (const node of text.matchAll(/([A-Za-z_][\w]*):::(\w+)/g)) classed.add(node[1]);
+  });
+  for (const [id, line] of defined) if (!classed.has(id)) add('warning', line, 'checkMermaidNoClass', { id });
+}
 
 /**
  * Checks a Visual Markdown file with the same parsers the renderer uses.
@@ -51,9 +96,22 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
         if (close && !close[2].trim() && close[1][0] === open[1][0] && close[1].length >= open[1].length) break;
         end++;
       }
+      if (kind === 'mermaid') checkMermaid(lines.slice(i + 1, end), i + 2, add);
+      if (kind === 'flow') {
+        const body = lines.slice(i + 1, end);
+        const split = body.findIndex(text => text.trim() === '---');
+        checkMermaid(split < 0 ? body : body.slice(0, split), i + 2, add);
+      }
+      if (kind === 'glossary') {
+        const terms = lines.slice(i + 1, end).filter(text => /^\S[^:]*:\s*\S/.test(text)).length;
+        if (terms > GLOSSARY_MAX) add('warning', i + 1, 'checkGlossarySize', { count: terms, max: GLOSSARY_MAX });
+      }
       if (kind === 'steps') {
         uses = true;
         const { steps, errors } = parseSteps(lines.slice(i + 1, end).join('\n'), i + 2, lang);
+        // A next action every open entry shares is one step of its own.
+        const nexts = Map.groupBy(steps.filter(step => step.state !== 'done' && !isDismissed(step) && step.next), step => step.next.trim().toLowerCase());
+        for (const same of nexts.values()) if (same.length >= 3) add('warning', same[0].line, 'checkSharedNext', { count: same.length, next: same[0].next });
         errors.push(...validateSteps(steps, lang));
         for (const error of errors) findings.push({ level: 'error', line: error.line, message: error.message });
         for (const step of steps) {
@@ -63,6 +121,7 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
           if (step.ticket && !step.ticketStatus) add('warning', step.line, 'checkTicketStatus', { id: step.id });
           if (step.responsibility === 'delegated' && !step.who) add('warning', step.line, 'checkDelegatedOwner', { id: step.id });
           if (step.state !== 'done' && !isDismissed(step) && !step.description) add('warning', step.line, 'checkStepDescription', { id: step.id });
+          if (step.label.length > STEP_TITLE_MAX) add('warning', step.line, 'checkStepTitle', { id: step.id, length: step.label.length, max: STEP_TITLE_MAX });
         }
       } else if (BLOCKS[kind]) {
         uses = true;
@@ -95,6 +154,15 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
   }
 
   for (const { key, line } of collectReferences(lines, endLine + 1, lang).duplicates) add('warning', line, 'checkDuplicateRef', { key });
+
+  // The language of labels, dates and the band follows `lang`; a page in the other language reads half translated.
+  if (visual || uses) {
+    const prose = lines.slice(endLine + 1).join('\n').replace(/^(`{3,}|~{3,})[\s\S]*?^\1/gm, '');
+    const english = prose.match(ENGLISH)?.length ?? 0;
+    const german = prose.match(GERMAN)?.length ?? 0;
+    if (lang === 'de' && english >= 30 && english > german * 2) add('warning', 1, 'checkLangEn');
+    if (lang === 'en' && german >= 30 && german > english * 2) add('warning', 1, 'checkLangDe');
+  }
 
   if (!visual) {
     if (uses) add('warning', 1, 'checkNoVisual');
