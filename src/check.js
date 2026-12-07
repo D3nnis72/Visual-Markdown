@@ -109,9 +109,12 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
       if (kind === 'steps') {
         uses = true;
         const { steps, errors } = parseSteps(lines.slice(i + 1, end).join('\n'), i + 2, lang);
-        // A next action every open entry shares is one step of its own.
-        const nexts = Map.groupBy(steps.filter(step => step.state !== 'done' && !isDismissed(step) && step.next), step => step.next.trim().toLowerCase());
-        for (const same of nexts.values()) if (same.length >= 3) add('warning', same[0].line, 'checkSharedNext', { count: same.length, next: same[0].next });
+        // A next action every open entry shares is one step of its own, also when it is written into each status instead.
+        const active = steps.filter(step => step.state !== 'done' && !isDismissed(step));
+        for (const field of ['next', 'status']) {
+          const same = Map.groupBy(active.filter(step => step[field]), step => step[field].trim().toLowerCase());
+          for (const group of same.values()) if (group.length >= 3) add('warning', group[0].line, 'checkShared', { count: group.length, field, value: group[0][field] });
+        }
         errors.push(...validateSteps(steps, lang));
         for (const error of errors) findings.push({ level: 'error', line: error.line, message: error.message });
         for (const step of steps) {
@@ -172,6 +175,10 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
       if (!visual[field] && !(field === 'as-of' && visual.stand)) add('warning', lineOf(/^visual:/), 'checkMissing', { field });
     }
     if (visual.created && !parseDate(visual.created)) add('warning', lineOf(/^ {2}created:/), 'checkBadDate', { value: visual.created });
+    // A page cannot be written after its content was last confirmed: created on a converted page is the oldest known date.
+    else if (visual.created && parseDate(asOf) && parseDate(visual.created).timestamp > parseDate(asOf).timestamp) {
+      add('warning', lineOf(/^ {2}created:/), 'checkCreatedAfter', { created: visual.created, asOf });
+    }
     if (asOf) {
       const line = lineOf(/^ {2}(as-of|stand):/);
       const date = parseDate(asOf);
@@ -191,4 +198,46 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
     add('warning', 1, 'checkShare');
   }
   return findings.sort((a, b) => a.line - b.line);
+}
+
+// Steps and sections of a page with their text, without their own date, to compare two versions.
+function datedParts(markdown) {
+  const lines = markdown.split(/\r?\n/);
+  const parts = new Map();
+  let fence = null;
+  lines.forEach((line, index) => {
+    const marker = FENCE.exec(line);
+    if (marker) fence = fence ? null : marker[2].trim();
+    const step = fence === 'steps' && /^- \[[ x~!]\] ([a-z0-9][a-z0-9-]*):/i.exec(line);
+    if (step) {
+      let text = line;
+      for (let next = index + 1; next < lines.length && /^\s+\S/.test(lines[next]); next++) text += '\n' + lines[next];
+      parts.set('step:' + step[1], { kind: 'step', id: step[1], line: index + 1, updated: /\|\s*updated:\s*([^|\s]+)/.exec(line)?.[1], text: text.replace(/\s*\|\s*updated:\s*[^|]*/, '') });
+    }
+    const heading = !fence && HEADING.exec(line);
+    if (heading) {
+      let end = index + 1;
+      while (end < lines.length && !/^#{1,2} /.test(lines[end])) end++;
+      const body = [line.replace(/\supdated=[^\s}]+/, ''), ...lines.slice(index + 1, end)].join('\n');
+      parts.set('section:' + heading[3], { kind: 'section', id: heading[3], line: index + 1, updated: /\supdated=([^\s}]+)/.exec(heading[4])?.[1], text: body });
+    }
+  });
+  return parts;
+}
+
+/**
+ * Compares an edited page with its previous version: a step or section whose text did not change keeps its date,
+ * because `updated` tells the reader when the content last changed or was confirmed.
+ */
+export function checkEdit(before, after) {
+  const lang = readVisual(after).visual?.lang === 'en' ? 'en' : 'de';
+  const old = datedParts(before);
+  const findings = [];
+  for (const [key, part] of datedParts(after)) {
+    const previous = old.get(key);
+    if (previous && previous.text === part.text && previous.updated && part.updated && previous.updated !== part.updated) {
+      findings.push({ level: 'warning', line: part.line, message: t(lang, part.kind === 'step' ? 'checkStepDateBumped' : 'checkSectionDateBumped', { id: part.id, before: previous.updated }) });
+    }
+  }
+  return findings;
 }

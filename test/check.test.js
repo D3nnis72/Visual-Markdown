@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkMarkdown } from '../src/check.js';
+import { checkEdit, checkMarkdown } from '../src/check.js';
 const today = new Date('2026-11-10T12:00:00');
 const check = (markdown, path = '/x/doc.md') => checkMarkdown(markdown, { path, today }).map(f => `${f.line} ${f.level} ${f.message}`);
 const front = (extra = '') => `---\nvisual:\n  created: 2026-11-01\n  as-of: 2026-11-09\n${extra}---\n# T\n`;
@@ -62,7 +62,7 @@ test('a step title longer than a viewer row shows is a warning', () => {
 test('the same next action on three open steps belongs in a step of its own', () => {
   const step = id => `- [ ] ${id}: ${id.toUpperCase()} | next: Ticket schreiben | updated: 2026-11-09\n  B`;
   const md = front() + '\n```steps\n' + ['a', 'b', 'c'].map(step).join('\n') + '\n- [x] d: D | next: Ticket schreiben | updated: 2026-11-09\n```\n';
-  assert.deepEqual(check(md).filter(f => /next/.test(f)), ['9 warning 3 offene Schritte haben dasselbe `next: Ticket schreiben`. Das ist ein eigener Schritt']);
+  assert.deepEqual(check(md).filter(f => /next/.test(f)), ['9 warning 3 offene Schritte haben dasselbe `next: Ticket schreiben`. Was alle teilen, ist ein eigener Schritt']);
 });
 
 test('a glossary with more than ten terms is a warning', () => {
@@ -93,4 +93,22 @@ test('Mermaid nodes take a theme class and never colours', () => {
 test('the node of a flow block is checked like a Mermaid diagram, its notes are not', () => {
   const md = front() + '\n```flow\nflowchart LR\n  A["Prüfen"]:::human --> B{{"Ok?"}}:::gate\n---\nA: Text mit #fff und {Klammern} | gebaut\n```\n';
   assert.deepEqual(check(md).filter(f => /Klasse|Raute|Farben/.test(f)), []);
+});
+
+test('created after as-of is a warning', () => {
+  assert.ok(check('---\nvisual:\n  created: 2026-11-09\n  as-of: 2026-10-30\n---\n# T\n').some(f => /^3 warning `created: 2026-11-09` liegt nach `as-of: 2026-10-30`/.test(f)));
+});
+
+test('the same status on three open steps is a shared step too', () => {
+  const step = id => `- [ ] ${id}: ${id.toUpperCase()} | status: Ticket noch nicht geschrieben | updated: 2026-11-09\n  B`;
+  assert.ok(check(front() + '\n```steps\n' + ['a', 'b', 'c'].map(step).join('\n') + '\n```\n').some(f => /dasselbe `status: Ticket noch nicht geschrieben`/.test(f)));
+});
+
+test('an edit keeps the dates of steps and sections it did not change', () => {
+  const page = (stepDate, sectionDate, text = 'Text.') => `${front()}\n## Plan {#plan updated=${sectionDate}}\n\n${text}\n\n\`\`\`steps\n- [ ] a: A | updated: ${stepDate}\n  B\n- [ ] b: B | updated: 2026-11-01\n  C\n\`\`\`\n\n## Rest {#rest updated=2026-11-01}\n\nUnverändert.\n`;
+  const before = page('2026-11-01', '2026-11-01');
+  assert.deepEqual(checkEdit(before, page('2026-11-09', '2026-11-01')).map(f => f.message), ['Schritt `a` ist unverändert, aber sein `updated` nicht mehr 2026-11-01. Ein Datum ändert sich nur mit dem Inhalt']);
+  assert.deepEqual(checkEdit(before, page('2026-11-01', '2026-11-09', 'Neuer Text.')), []);
+  const bumped = before.replace('## Rest {#rest updated=2026-11-01}', '## Rest {#rest updated=2026-11-09}');
+  assert.deepEqual(checkEdit(before, bumped).map(f => f.message), ['Abschnitt `rest` ist unverändert, aber sein `updated` nicht mehr 2026-11-01. Ein Datum ändert sich nur mit dem Inhalt']);
 });

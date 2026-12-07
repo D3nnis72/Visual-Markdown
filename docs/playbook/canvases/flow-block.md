@@ -15,7 +15,7 @@ visual:
 
 ## Was gebaut ist {#gebaut updated=2026-11-20}
 
-Gebaut am 20.11.: Unter jedem Mermaid-Diagramm erscheint die Legende der Knotenarten automatisch, und der Block `flow` legt Notizen je Knoten unter ein normales Mermaid-Diagramm. Das Format steht im [README unter flow](../../../README.md#flow), die Regeln für Agents in den Skills `visual-markdown` und `mermaid-theme`.
+Gebaut am 20.11.: Unter jedem Mermaid-Diagramm erscheint die Legende der Knotenarten automatisch, und der Block `flow` legt Notizen je Knoten unter ein normales Mermaid-Diagramm. Das Format steht im [README unter flow](../../../README.md#flow), die Regeln für Agents prüft `npm run check`.
 
 Ausgangspunkt war die Zählung der 26 Mermaid-Diagramme in `Customers/Accenture`, `LioCare` und `Onboarding-automation`: 16 davon verzweigen, unter rund 20 steht eine handgeschriebene Legende, und 4 erklären die Knoten in einer zweiten nummerierten Liste. Deshalb zeichnet Mermaid weiter die Form, und der Baustein liefert nur den Platz für Information.
 

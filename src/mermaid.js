@@ -1,7 +1,7 @@
 import { escapeHtml } from './html.js';
 import { t } from './labels.js';
 
-/** Node kinds the theme colors (style.less, skill mermaid-theme), in legend order. Status classes vary in meaning and stay out. */
+/** Node kinds the theme colors (style.less, MERMAID_CLASSES in check.js), in legend order. Status classes vary in meaning and stay out. */
 export const KINDS = ['code', 'llm', 'human', 'gate', 'store'];
 
 const CLASS_LINE = /^\s*class\s+([\w\s,-]+?)\s+([\w-]+)\s*;?\s*$/;

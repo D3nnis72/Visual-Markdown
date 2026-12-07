@@ -1,6 +1,6 @@
 # Visual Markdown
 
-Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE) in VS Code wie ein Projektwerkzeug aussieht und für LLMs trotzdem schlankes Markdown bleibt: Stand-Band, Arbeitsliste mit Abhängigkeiten, Karten, Diagramme aus Tabellen, Badges und Wasserzeichen für interne PDFs. Dazu kommen ein Notion-Look für alles andere, passend gestylte Mermaid-Diagramme, ein Check-Skript und Agent-Skills. Die Dateien bleiben `.md` und sind auf GitHub und ohne Renderer lesbar.
+Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE) in VS Code wie ein Projektwerkzeug aussieht und für LLMs trotzdem schlankes Markdown bleibt: Stand-Band, Arbeitsliste mit Abhängigkeiten, Karten, Diagramme aus Tabellen, Badges und Wasserzeichen für interne PDFs. Dazu kommen ein Notion-Look für alles andere, passend gestylte Mermaid-Diagramme, ein Check-Skript und ein Agent-Skill. Die Dateien bleiben `.md` und sind auf GitHub und ohne Renderer lesbar.
 
 ## Was drin ist
 
@@ -10,8 +10,7 @@ Ein Markdown-Format, das in der Vorschau von **Markdown Preview Enhanced** (MPE)
 | `parser.js` | Bausteine für das Preview, erzeugt aus `src/`, nicht von Hand ändern |
 | `src/` | Kern zum Einlesen, Prüfen und Rendern sowie der Adapter für MPE |
 | `config.js` | Crossnote-Config mit der Mermaid-Konfiguration: klassischer Look, Schrift, Abstände, gerade Linien |
-| `skills/visual-markdown` | Agent-Skill: wann welcher Baustein passt, was die Daten bedeuten, wie man eine Seite pflegt und prüft |
-| `skills/mermaid-theme` | Agent-Skill: Diagramme nutzen nur die Theme-Klassen und definieren keine Farben |
+| `skills/visual-markdown` | Agent-Skill, der Agents in anderen Repos zu diesem Repo und zu `npm run check` führt. Die Regeln selbst prüft der Check |
 | `scripts/check.mjs` | Check-Skript mit denselben Parsern wie der Renderer, `npm run check -- datei.md` |
 | `visual-markdown.js` | Kopierknöpfe im Preview, wird von `install.sh` ins MPE-Verzeichnis kopiert |
 | `examples/bausteine.md` | Testseite mit allen Bausteinen, nach Änderungen im MPE-Preview öffnen. Die Bilder für `gallery` liegen in `examples/bilder/` |
@@ -90,7 +89,7 @@ Die Themes werden aus den Tokens oben in `style.less` erzeugt. Nach einer Farbä
 
 ## Bausteine
 
-Das Stand-Band zeigt den Stand, das Erstellungsdatum und den optionalen Status aus `visual:` im Frontmatter, also `as-of`, `created` und `status`. Beide Daten stehen im Format `JJJJ-MM-TT`. Wer das Dokument ändert, setzt `as-of` neu. Ein Stand, der älter als sieben Tage ist, bekommt eine Warnfarbe. Rechts im Band kopiert ein Knopf den Pfad des Dokuments, damit man mit einem Agent über die ganze Datei sprechen kann. Ein `steps`-Block zeigt Fortschritt und eine Arbeitsliste mit Zuständen, Zuständigen und Abhängigkeiten. Fehler im Block erscheinen mit der Zeilennummer. Das Datum steht unter `visual.as-of`. Die ergänzten Texte sind auf Deutsch, mit `visual.lang: en` auf Englisch.
+Das Stand-Band zeigt den Stand, das Erstellungsdatum und den optionalen Status aus `visual:` im Frontmatter, also `as-of`, `created` und `status`. Beide Daten stehen im Format `JJJJ-MM-TT`. `created` ist der Tag, an dem der Inhalt zuerst geschrieben wurde, bei einer übernommenen Notiz also ihr Datum und nicht der Tag der Übernahme. Wer das Dokument ändert, setzt `as-of` neu. Ein Stand, der älter als sieben Tage ist, bekommt eine Warnfarbe. Rechts im Band kopiert ein Knopf den Pfad des Dokuments, damit man mit einem Agent über die ganze Datei sprechen kann. Ein `steps`-Block zeigt Fortschritt und eine Arbeitsliste mit Zuständen, Zuständigen und Abhängigkeiten. Fehler im Block erscheinen mit der Zeilennummer. Das Datum steht unter `visual.as-of`. Die ergänzten Texte sind auf Deutsch, mit `visual.lang: en` auf Englisch.
 
 Das Format steht unter [steps](#steps). Die Bausteine haben eigene Flächen und Statusfarben, angelehnt an [LioCare](https://www.figma.com/design/wc58qYYenP6PLzQ7yuARzW/LioCare?node-id=12-2). Sie sind vom Seitenhintergrund abgesetzt. Normale Tabellen erscheinen im selben Kartenstil wie die Schrittliste, mit runden Ecken und nur waagerechten Linien. Zellen sind oben ausgerichtet, und Link-Badges brechen in Zellen um, damit ein langer Link nicht die Spaltenbreite bestimmt. Links im Text werden zu Badges mit Link-Icon. Chrome erhält ihre Farben auch beim PDF-Export ohne aktivierte Hintergrundgrafiken. Im PDF wird die Seite auf Dokumentgröße gebracht: Fließtext 11 pt, Überschriften 20, 14 und 12 pt, Tabellen 9,5 pt, engere Abstände und keine einzelnen Zeilen am Seitenanfang oder -ende. Dafür verkleinert ein Zoom von 0,78 Abstände, Karten und Diagramme gemeinsam, und die Schriftgrößen sind durch den Zoom geteilt, damit sie im PDF genau diese Größe haben. Breite Diagramme füllen weiter die Seitenbreite. Es entfallen Kartenschatten, der zusätzliche Preview-Einzug und die Aktualisiert-Badges unter den Überschriften. Links und Verweise erscheinen als normaler farbiger Text statt als Badge, Tabellen ohne Kartenrahmen, damit ein Seitenumbruch keine leeren Flächen stehen lässt. Tabellenzeilen werden nicht über zwei Seiten geteilt, Überschriften bleiben bei ihrem Inhalt, und Mermaid-Diagramme bleiben ganz auf einer Seite und werden nur verkleinert, wenn sie höher als die Seite wären. Der Seitenrand beträgt 14 mm.
 
@@ -408,7 +407,7 @@ flowchart LR
 - `:::ok`, `:::warn`, `:::bad`: grün, gelb, rot für Status
 - `:::code`, `:::llm`, `:::human`, `:::gate`, `:::store`: Knotenarten (Code, Modell, Mensch, Entscheidung, Ablage), jeweils mit hellem und dunklem Farbpaar
 
-Das Theme erzwingt Füllung, Rand und Textfarbe mit `!important`. Ein `classDef`, `style` oder `color:` im Diagramm hilft deshalb nicht. Diagramme weisen nur Klassen zu. Für Agents liegt die Regel im Skill `skills/mermaid-theme`, `install.sh` verlinkt ihn.
+Das Theme erzwingt Füllung, Rand und Textfarbe mit `!important`. Ein `classDef`, `style` oder `color:` im Diagramm hilft deshalb nicht. Diagramme weisen nur Klassen zu. `npm run check` meldet Farben, unbekannte Klassen, Knoten ohne Klasse, Rauten und zu lange Beschriftungen.
 
 Boxen mit Titel und Beschreibung schreibt man als `["<b>Titel</b><br/>Beschreibung"]`.
 

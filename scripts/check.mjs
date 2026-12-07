@@ -4,7 +4,19 @@
 // Exit code 1 on errors, with --strict also on warnings.
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { checkMarkdown } from '../src/check.js';
+import { execFileSync } from 'node:child_process';
+import { checkEdit, checkMarkdown } from '../src/check.js';
+
+// The committed version of a file, if it is tracked in git: an edit is then also checked against it.
+function committed(file) {
+  try {
+    const dir = path.dirname(path.resolve(file));
+    const relative = execFileSync('git', ['-C', dir, 'ls-files', '--full-name', '--error-unmatch', path.basename(file)], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return execFileSync('git', ['-C', dir, 'show', 'HEAD:' + relative], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    return null;
+  }
+}
 
 const args = process.argv.slice(2);
 const strict = args.includes('--strict');
@@ -27,7 +39,10 @@ let errors = 0;
 let warnings = 0;
 for (const target of targets) {
   for await (const file of markdownFiles(target)) {
-    const findings = checkMarkdown(await readFile(file, 'utf8'), { path: path.resolve(file) });
+    const text = await readFile(file, 'utf8');
+    const before = committed(file);
+    const findings = [...checkMarkdown(text, { path: path.resolve(file) }), ...(before && before !== text ? checkEdit(before, text) : [])]
+      .sort((a, b) => a.line - b.line);
     for (const finding of findings) {
       if (finding.level === 'error') errors++; else warnings++;
       console.log(`${file}:${finding.line}: ${finding.level}: ${finding.message}`);
