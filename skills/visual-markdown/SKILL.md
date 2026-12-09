@@ -13,11 +13,11 @@ Not for knowledge docs that mainly agents read: those stay plain Markdown.
 
 ## Hand off a document for reading
 
-When the user is meant to read a Visual Markdown document, regenerate its [temporary HTML preview](../../README.md#temporaere-vorschau) with `npm run --silent view:temp -- <absolute-path>` from the renderer repository. Link the printed path first as “Open preview”. Pass `--workspace` when the viewer needs files outside the document's directory and `--point` when pointing to a specific case. Use `--open` on macOS when the user asks you to open it. Link the Markdown source when the user needs to edit it.
+Regenerate the [temporary HTML preview](../../README.md#temporaere-vorschau) with `npm run --silent view:temp -- <absolute-path> --json` from the renderer repository. In T3, Claude Code, and other agents, give the user two direct local file links in the reply: **Open preview** from `previewPath` and **Original Markdown** from `sourcePath`. If the client displays file paths as text, show both absolute paths.
 
-For a reading preview the user may open in VS Code's integrated browser, pass `--preview-dir` with an existing Git-ignored scratch folder inside the trusted workspace, then link the path printed by that run. If the project has no suitable scratch folder, use the system temporary preview in the default browser.
+Pass `--workspace` when the preview needs files outside the document's directory and `--point` for a specific case. The latter resolves the case's own source and returns a `previewFragment` for clients that support fragments on local file links. Use `--open` on macOS when the user asks you to open the preview.
 
-When the user wants to switch from the preview to the original Markdown in VS Code, link the Markdown itself and use **Visual Markdown Viewer**. Its source menu opens the original document in a text editor beside the preview. The HTML preview's source link can open a browser tab in VS Code's integrated browser. If the user is already there, they can copy the source path and open it with VS Code Quick Open (`⌘P`).
+For VS Code's integrated browser, pass `--preview-dir` with an existing Git-ignored scratch folder inside the trusted workspace. The HTML frame may block app links, so the separate **Original Markdown** link is the route back to the file. The native **Visual Markdown Viewer** can open its source in a text editor beside the preview.
 
 ## Shape the page before you write it
 

@@ -9,6 +9,8 @@ const action = 'flex min-h-8 w-full items-center gap-2 rounded-md px-2 text-left
 export function SourceMenu({ source, t, open, onOpenChange, onOpenSource, onReveal, onCopy }) {
   if (!source) return null;
   const filenameStart = Math.max(source.path.lastIndexOf('/'), source.path.lastIndexOf('\\')) + 1;
+  // Embedded previews such as T3's file pane can block app-protocol links.
+  const standalone = window.self === window.top;
   return (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-1">
       <Popover open={open} onOpenChange={onOpenChange}>
@@ -28,12 +30,12 @@ export function SourceMenu({ source, t, open, onOpenChange, onOpenSource, onReve
           <code className="my-1 block select-text rounded-md bg-panel px-2 py-1.5 font-mono text-[11px] [overflow-wrap:anywhere]">{source.path}</code>
           {onOpenSource ? (
             <button type="button" className={action} onClick={onOpenSource}><FileCode2 />{t.sourceInCode}</button>
-          ) : (
+          ) : standalone && (
             <a className={action} href={source.editorHref}><FileCode2 />{t.sourceInCode}</a>
           )}
           {onReveal ? (
             <button type="button" className={action} onClick={onReveal}><FolderOpen />{t.sourceFolder}</button>
-          ) : (
+          ) : standalone && (
             <a className={action} href={source.folderHref}><FolderOpen />{t.sourceFolder}</a>
           )}
           <button type="button" className={action} onClick={onCopy}><Copy />{t.copySourcePath}<Kbd className="ml-auto">{copyPathShortcut}</Kbd></button>

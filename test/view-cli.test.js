@@ -26,6 +26,7 @@ test('the preview command reuses one private file, rebases links and prunes only
   })).stdout.trim();
 
   const first = await view(source);
+  assert.deepEqual(JSON.parse(await view(source, '--json')), { previewPath: first, sourcePath: await realpath(source) });
   const original = await stat(first);
   const old = await view(other);
   const keep = join(dirname(first), 'manual.html');
@@ -34,6 +35,11 @@ test('the preview command reuses one private file, rebases links and prunes only
   await Promise.all([utimes(old, before, before), utimes(keep, before, before)]);
   await writeFile(point, '# Updated\n\n[Evidence](Evidence%20%233.md#verified)\n');
   assert.equal(await view(source, '--point', 'case'), first + '#punkt-case');
+  assert.deepEqual(JSON.parse(await view(source, '--point', 'case', '--json')), {
+    previewPath: first,
+    previewFragment: '#punkt-case',
+    sourcePath: await realpath(point),
+  });
   const refreshed = await stat(first);
   assert.equal(refreshed.ino, original.ino);
   assert.ok(refreshed.size < original.size);

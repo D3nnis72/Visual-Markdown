@@ -60,11 +60,12 @@ async function view() {
       'preview-dir': { type: 'string' },
       point: { type: 'string' },
       open: { type: 'boolean' },
+      json: { type: 'boolean' },
     },
     allowPositionals: true,
   });
   if (positionals.length !== 1) {
-    throw new Error('Aufruf: npm run view:temp -- <datei.md> [--workspace <projektordner>] [--preview-dir <ordner>] [--point <kennung>] [--open]');
+    throw new Error('Aufruf: npm run view:temp -- <datei.md> [--workspace <projektordner>] [--preview-dir <ordner>] [--point <kennung>] [--open] [--json]');
   }
   if (values.open && process.platform !== 'darwin') throw new Error('--open ist für macOS verfügbar.');
   const source = await realpath(positionals[0]);
@@ -75,14 +76,23 @@ async function view() {
   await cleanOldPreviews(directory, target);
 
   const model = await loadCanvas(source, { workspace: values.workspace ? resolve(values.workspace) : dirname(source), linkBase: directory });
-  if (values.point !== undefined && !model.groups.some(group => group.points.some(point => point.id === values.point))) {
-    throw new Error(`Unbekannter Punkt: ${values.point}`);
+  let point;
+  if (values.point !== undefined) {
+    point = model.groups.flatMap(group => group.points).find(candidate => candidate.id === values.point);
+    if (!point) throw new Error(`Unbekannter Punkt: ${values.point}`);
   }
   writePreview(target, await renderPage(model, { includeSource: true }));
 
-  const hash = values.point === undefined ? '' : '#punkt-' + encodeURIComponent(values.point);
+  const hash = point ? '#punkt-' + encodeURIComponent(point.id) : '';
   if (values.open) await run('open', ['-u', pathToFileURL(target).href + hash]);
-  console.log(target + hash);
+  if (values.json) {
+    console.log(JSON.stringify({
+      previewPath: target,
+      sourcePath: point?.path ?? source,
+      ...(hash ? { previewFragment: hash } : {}),
+      ...(point?.line ? { sourceLine: point.line } : {}),
+    }));
+  } else console.log(target + hash);
 }
 
 try {

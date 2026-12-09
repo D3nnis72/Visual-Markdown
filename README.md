@@ -98,9 +98,11 @@ npm run --silent view:temp -- examples/viewer/paketpruefung.canvas.md --point re
 
 Der nächste Aufruf im selben Vorschauordner räumt automatisch erzeugte Vorschauen auf, deren letzte Aktualisierung länger als 24 Stunden zurückliegt. Bis dahin lässt sich die Vorschau neu laden. Für eine Kopie mit festem Ablageort gibt es den HTML-Export.
 
+Mit `--json` gibt der Befehl die absolute Adresse der Vorschau als `previewPath` und die Originaldatei als `sourcePath` aus. Bei `--point` ist das die Markdown-Datei des ausgewählten Falls. `previewFragment` führt in Browsern, die Dateilinks mit Fragment unterstützen, direkt auf die Fallseite.
+
 Unter der Werkzeugleiste steht der Pfad zur Markdown-Quelle. Auf einer Fallseite zeigt er auf die Datei des Falls. Ein Klick auf den Pfad öffnet das Menü mit Aktionen für VS Code und den Dateiordner. Die Kopiertaste neben dem Pfad, `Alt+Umschalt+O` (`⌥⇧O`) und die Aktion „Dateipfad kopieren“ in der Suche kopieren den vollständigen Pfad. Der dauerhafte HTML-Export für die Weitergabe enthält keine Quellpfade.
 
-Öffne die Markdown-Datei im **Visual Markdown Viewer**, wenn du im selben Fenster zwischen Ansicht und Text wechseln willst. Falls die Datei in einem anderen Editor geöffnet wird, wähle in VS Code „Reopen Editor With…“ und dann „Visual Markdown Viewer“. „Markdown in VS Code öffnen“ zeigt den Quelltext neben der Ansicht. Die HTML-Vorschau verwendet für Öffnen und Anzeigen `vscode://`-Links. Der integrierte Browser von VS Code kann diese Links in einem weiteren Browser-Tab öffnen. Mit dem kopierten Pfad lässt sich die Datei dort über „Quick Open“ (`⌘P`) finden.
+Öffne die Markdown-Datei im **Visual Markdown Viewer**, wenn du im selben Fenster zwischen Ansicht und Text wechseln willst. Falls die Datei in einem anderen Editor geöffnet wird, wähle in VS Code „Reopen Editor With…“ und dann „Visual Markdown Viewer“. „Markdown in VS Code öffnen“ zeigt den Quelltext neben der Ansicht. In einem eigenständigen Browser verwendet die HTML-Vorschau für Öffnen und Anzeigen `vscode://`-Links. Eingebettete Vorschauen wie die Dateiansicht in T3 bieten den vollständigen Dateipfad zum Kopieren an. In VS Code lässt sich die Datei damit über „Quick Open“ (`⌘P`) finden.
 
 „HTML exportieren“ erzeugt eine eigenständige Datei mit Bildern und Grafiken. Derselbe Export ist über das Terminal verfügbar:
 
