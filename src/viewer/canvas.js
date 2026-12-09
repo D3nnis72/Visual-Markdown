@@ -1,5 +1,6 @@
 import { readFile, realpath } from 'node:fs/promises';
 import { basename, dirname, extname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import sanitizeHtml from 'sanitize-html';
 import { transform } from '../core.js';
@@ -24,7 +25,7 @@ const german = {
 
 export const statusLabel = (workflow, lang) => lang === 'de' ? german[workflow] : WORKFLOWS[workflow].label;
 
-const clean = (html, namespace) => sanitizeHtml(html, {
+const clean = (html, namespace, { sourcePath, linkBase } = {}) => sanitizeHtml(html, {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, 'figure', 'figcaption', 'details', 'summary',
     'img', 'button', 'sup', 'section', 'svg', 'g', 'path', 'circle', 'rect', 'line', 'polygon', 'polyline', 'title'],
   allowedAttributes: {
@@ -57,6 +58,17 @@ const clean = (html, namespace) => sanitizeHtml(html, {
       if (attributes.id) attributes.id = namespace + '--' + attributes.id;
       if (attributes.href?.startsWith('#') && !attributes['data-point']) {
         attributes.href = '#' + namespace + '--' + attributes.href.slice(1);
+      }
+      if (linkBase && tagName === 'a' && attributes.href) {
+        const name = relativePath(attributes.href);
+        if (name) {
+          const target = resolve(dirname(sourcePath), name);
+          const fromPreview = relative(linkBase, target);
+          const pathname = isAbsolute(fromPreview)
+            ? pathToFileURL(target).pathname
+            : fromPreview.split(sep).map(encodeURIComponent).join('/');
+          attributes.href = (pathname || './') + attributes.href.slice(attributes.href.split(/[?#]/, 1)[0].length);
+        }
       }
       if (attributes['data-copy-id']) attributes['data-copy-id'] = namespace + '--' + attributes['data-copy-id'];
       return { tagName, attribs: attributes };
@@ -92,7 +104,7 @@ function isWithin(root, path) {
 
 function relativePath(href) {
   if (!href || /^(?:[\w+.-]+:|[/\\#])/.test(href)) return null;
-  return decodeURIComponent(href.split(/[?#]/, 1)[0]);
+  try { return decodeURIComponent(href.split(/[?#]/, 1)[0]); } catch { return null; }
 }
 
 async function checkedPath(root, path, dependencies) {
@@ -180,7 +192,7 @@ function replacePointLists(tokens, path, routes) {
   }
 }
 
-async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists = false }) {
+async function renderBody(point, path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter, linkBase, pointLists = false }) {
   const inline = [];
   const badges = point.badges ? `  badges: ${point.badges}\n` : '';
   // A whole document brings its own front matter, so the band and badges render as in the preview.
@@ -227,7 +239,7 @@ async function renderBody(point, path, { root, dependencies, mermaid, routes, la
       }
     }
   }
-  return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id))
+  return clean(md.renderer.render(tokens, md.options, {}), 'punkt-' + encodeURIComponent(point.id), { sourcePath: path, linkBase })
     .replace(/<div data-vm-diagram="(\d+)" role="img" aria-label="([^"]*)"><\/div>/g,
       (_, index, label) => `<figure class="viewer-graph" role="img" aria-label="${label}">${inline[index]}</figure>`)
     // Wide tables scroll sideways instead of breaking words and numbers inside narrow cells.
@@ -315,7 +327,7 @@ export function sectionLines(source, sections) {
  * Reads a canvas for the viewer. A `.canvas.md` lists point files; any other Visual Markdown document
  * becomes a canvas too, with the steps of its `steps` blocks as points.
  */
-export async function loadCanvas(file, { workspace = dirname(file), cached = new Map() } = {}) {
+export async function loadCanvas(file, { workspace = dirname(file), cached = new Map(), linkBase } = {}) {
   const root = await realpath(workspace);
   const dependencies = new Set();
   const canvas = await checkedPath(root, await realpath(file), dependencies);
@@ -354,7 +366,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   try {
     for (const group of groups) {
       for (const point of group.points) {
-        point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter });
+        point.html = await renderBody(point, point.path, { root, dependencies, mermaid, routes, lang, cached, diagrams, counter, linkBase });
         delete point.body;
         internal ||= point.internal;
         point.status = statusLabel(point.workflow, lang);
@@ -365,12 +377,12 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
     for (const point of steps.points) {
       let group = groups.find(candidate => candidate.title === point.topic);
       if (!group) groups.push(group = { title: point.topic, points: [] });
-      group.points.push({ ...point, path: canvas, status: statusLabel(point.workflow, lang), html: clean(point.html, 'punkt-canvas') });
+      group.points.push({ ...point, path: canvas, status: statusLabel(point.workflow, lang), html: clean(point.html, 'punkt-canvas', { sourcePath: canvas, linkBase }) });
     }
     // The canvas text itself, without its title: intro, notes, cards and diagrams around the point lists.
     const body = withoutFrontmatter(input).replace(/^\s*# [^\n]*\n?/, '');
     ({ html, sections } = outline(await renderBody({ id: 'canvas', body, badges: visual?.badges }, canvas, {
-      root, dependencies, mermaid, routes, lang, cached, diagrams, counter, pointLists: true,
+      root, dependencies, mermaid, routes, lang, cached, diagrams, counter, linkBase, pointLists: true,
     })));
   } finally {
     await mermaid.close();

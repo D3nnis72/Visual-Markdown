@@ -88,6 +88,16 @@ visual:
 
 Der Rechtsklick auf externe Links öffnet im Visual Markdown Viewer und HTML-Export ein Menü mit „Link öffnen“, „Link kopieren“ und „Als Markdown kopieren“. Per Tastatur geht das über die Kontextmenütaste oder Umschalt+F10. „Link kopieren“ kopiert die reine Adresse. Der Markdown-Befehl kopiert auch den sichtbaren Linktext.
 
+### Temporäre Vorschau zum Lesen {#temporaere-vorschau updated=2026-12-09}
+
+Der Befehl erzeugt für dieselbe Markdown-Datei immer dieselbe HTML-Vorschau im System-Tempordner und gibt ihren lokalen Pfad aus. Mit `--point` öffnet der Link direkt einen Punkt, mit `--open` startet auf macOS der Standardbrowser. Ohne `--workspace` gilt der Ordner der Markdown-Datei als Projektordner.
+
+```bash
+npm run --silent view:temp -- examples/viewer/paketpruefung.canvas.md --point review-03
+```
+
+Der nächste Aufruf entfernt automatisch erzeugte Vorschauen, die länger als 24 Stunden im temporären Ordner liegen und seither nicht neu erzeugt wurden. Die Vorschau lässt sich bis dahin neu laden. Für eine Kopie mit festem Ablageort gibt es den HTML-Export.
+
 „HTML exportieren“ erzeugt eine eigenständige Datei mit Bildern und Grafiken. Derselbe Export ist über das Terminal verfügbar:
 
 ```bash

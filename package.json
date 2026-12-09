@@ -54,6 +54,7 @@
     "tokens": "node scripts/count-tokens.mjs",
     "preview": "node scripts/preview.mjs",
     "viewer": "node scripts/viewer.mjs",
+    "view:temp": "node scripts/view.mjs",
     "pdf": "node scripts/pdf.mjs",
     "feedback": "node scripts/feedback.mjs",
     "check": "node scripts/check.mjs",

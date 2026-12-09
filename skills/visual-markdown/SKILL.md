@@ -11,6 +11,10 @@ Not for knowledge docs that mainly agents read: those stay plain Markdown.
 
 `node <repo root>/scripts/check.mjs --strict file.md` checks everything that can be checked mechanically: broken blocks, dates, missing descriptions and statuses, title length, language, Mermaid classes and more. For a tracked file it also compares your edit with the committed version. Run it before you finish and fix every finding, or say in your reply why one stays. This skill only holds what the check cannot judge.
 
+## Hand off a document for reading
+
+When the user is meant to read a Visual Markdown document, regenerate its [temporary HTML preview](../../README.md#temporaere-vorschau) with `npm run --silent view:temp -- <absolute-path>` from the renderer repository. Link the printed path first as “Open preview”. Pass `--workspace` when the viewer needs files outside the document's directory and `--point` when pointing to a specific case. Use `--open` on macOS when the user asks you to open it. Link the Markdown source when the user needs to edit it.
+
 ## Shape the page before you write it
 
 People read the page top to bottom in the preview, and as a canvas in the viewer: the `##` headings form its outline and every `steps` entry becomes a row that opens its own page. Pick the shape by what the reader does with the page:
