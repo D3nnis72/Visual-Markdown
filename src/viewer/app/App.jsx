@@ -317,8 +317,10 @@ export function App({ initial }) {
       else return;
       event.preventDefault();
     };
-    addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
+    // VS Code's integrated browser forwards unhandled shortcuts from a window-level listener.
+    // Handle viewer shortcuts first, after focused controls have had their turn.
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage]);
 
   const reading = route.view === 'reading';
