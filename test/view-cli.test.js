@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, readdir, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative, sep } from 'node:path';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -51,4 +51,28 @@ test('the preview command reuses one private file, rebases links and prunes only
   if (process.getuid) assert.equal((await stat(first)).mode & 0o777, 0o600);
   await assert.rejects(view(source, '--point', 'missing'), /Unbekannter Punkt/);
   assert.equal(await readFile(first, 'utf8'), html);
+});
+
+test('a workspace scratch directory keeps the preview and its relative links inside the workspace', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'vm-preview-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const workspace = join(root, 'Workspace');
+  const scratch = join(workspace, 'docs', 'tmp');
+  await mkdir(scratch, { recursive: true });
+  const source = join(workspace, 'notes.md');
+  await writeFile(source, '# Notes\n\n[Evidence](evidence.pdf)\n');
+  const args = [cli, source, '--workspace', workspace, '--preview-dir', scratch];
+  const generate = async () => (await run(process.execPath, args)).stdout.trim();
+
+  const preview = await generate();
+  assert.equal(dirname(dirname(preview)), await realpath(scratch));
+  assert.match(await readFile(preview, 'utf8'), /href="\.\.\/\.\.\/\.\.\/evidence\.pdf"/);
+  const old = join(dirname(preview), 'vm-expired--0123456789abcdef.html');
+  await writeFile(old, 'expired preview');
+  const expired = new Date(Date.now() - 25 * 60 * 60 * 1000);
+  await utimes(old, expired, expired);
+  const original = await stat(preview);
+  assert.equal(await generate(), preview);
+  assert.equal((await stat(preview)).ino, original.ino);
+  assert.deepEqual(await readdir(dirname(preview)), [basename(preview)]);
 });

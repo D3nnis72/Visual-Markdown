@@ -13,9 +13,9 @@ const MAX_AGE = 24 * 60 * 60 * 1000;
 const GENERATED = /^vm-[a-z0-9._-]+--[a-f0-9]{16}\.html(?:\.[a-f0-9-]{36}\.tmp)?$/i;
 const run = promisify(execFile);
 
-async function previewDirectory() {
+async function previewDirectory(parent) {
   const uid = process.getuid?.();
-  const directory = join(await realpath(tmpdir()), uid === undefined ? 'visual-markdown' : `visual-markdown-${uid}`);
+  const directory = join(await realpath(parent), uid === undefined ? 'visual-markdown' : `visual-markdown-${uid}`);
   await mkdir(directory, { mode: 0o700 }).catch(error => {
     if (error.code !== 'EEXIST') throw error;
   });
@@ -55,15 +55,20 @@ function writePreview(target, html) {
 
 async function view() {
   const { positionals, values } = parseArgs({
-    options: { workspace: { type: 'string' }, point: { type: 'string' }, open: { type: 'boolean' } },
+    options: {
+      workspace: { type: 'string' },
+      'preview-dir': { type: 'string' },
+      point: { type: 'string' },
+      open: { type: 'boolean' },
+    },
     allowPositionals: true,
   });
   if (positionals.length !== 1) {
-    throw new Error('Aufruf: npm run view:temp -- <datei.md> [--workspace <projektordner>] [--point <kennung>] [--open]');
+    throw new Error('Aufruf: npm run view:temp -- <datei.md> [--workspace <projektordner>] [--preview-dir <ordner>] [--point <kennung>] [--open]');
   }
   if (values.open && process.platform !== 'darwin') throw new Error('--open ist für macOS verfügbar.');
   const source = await realpath(positionals[0]);
-  const directory = await previewDirectory();
+  const directory = await previewDirectory(values['preview-dir'] ?? tmpdir());
   const name = basename(source).replace(/(?:\.canvas)?\.md$/i, '').replace(/[^\w.-]/g, '-').slice(0, 72) || 'document';
   const key = createHash('sha256').update(source).digest('hex').slice(0, 16);
   const target = join(directory, `vm-${name}--${key}.html`);

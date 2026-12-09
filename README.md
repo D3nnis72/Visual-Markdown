@@ -90,13 +90,13 @@ Der Rechtsklick auf externe Links öffnet im Visual Markdown Viewer und HTML-Exp
 
 ### Temporäre Vorschau zum Lesen {#temporaere-vorschau updated=2026-12-09}
 
-Der Befehl erzeugt für dieselbe Markdown-Datei immer dieselbe HTML-Vorschau im System-Tempordner und gibt ihren lokalen Pfad aus. Mit `--point` öffnet der Link direkt einen Punkt, mit `--open` startet auf macOS der Standardbrowser. Ohne `--workspace` gilt der Ordner der Markdown-Datei als Projektordner.
+Der Befehl erzeugt eine wiederverwendbare HTML-Vorschau und gibt ihren lokalen Pfad aus. Standardmäßig liegt sie im System-Tempordner. Für den integrierten Browser von VS Code gib mit `--preview-dir <ordner>` einen vorhandenen, von Git ignorierten Ordner im vertrauenswürdigen Arbeitsbereich an. Der Befehl legt darin einen privaten Unterordner an. Mit `--point` öffnet der Link direkt einen Punkt, mit `--open` startet auf macOS der Standardbrowser. Ohne `--workspace` gilt der Ordner der Markdown-Datei als Projektordner.
 
 ```bash
 npm run --silent view:temp -- examples/viewer/paketpruefung.canvas.md --point review-03
 ```
 
-Der nächste Aufruf entfernt automatisch erzeugte Vorschauen, die länger als 24 Stunden im temporären Ordner liegen und seither nicht neu erzeugt wurden. Die Vorschau lässt sich bis dahin neu laden. Für eine Kopie mit festem Ablageort gibt es den HTML-Export.
+Der nächste Aufruf im selben Vorschauordner räumt automatisch erzeugte Vorschauen auf, deren letzte Aktualisierung länger als 24 Stunden zurückliegt. Bis dahin lässt sich die Vorschau neu laden. Für eine Kopie mit festem Ablageort gibt es den HTML-Export.
 
 Unter der Werkzeugleiste steht der Pfad zur Markdown-Quelle. Auf einer Fallseite zeigt er auf die Datei des Falls. Ein Klick auf den Pfad öffnet das Menü mit Aktionen für VS Code und den Dateiordner. Die Kopiertaste neben dem Pfad, `Alt+Umschalt+O` (`⌥⇧O`) und die Aktion „Dateipfad kopieren“ in der Suche kopieren den vollständigen Pfad. Die Vorschau im Browser übergibt Öffnen und Anzeigen an die installierte Visual-Markdown-Erweiterung. Der dauerhafte HTML-Export für die Weitergabe enthält keine Quellpfade.
 

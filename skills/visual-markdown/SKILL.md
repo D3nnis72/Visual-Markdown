@@ -15,6 +15,8 @@ Not for knowledge docs that mainly agents read: those stay plain Markdown.
 
 When the user is meant to read a Visual Markdown document, regenerate its [temporary HTML preview](../../README.md#temporaere-vorschau) with `npm run --silent view:temp -- <absolute-path>` from the renderer repository. Link the printed path first as “Open preview”. Pass `--workspace` when the viewer needs files outside the document's directory and `--point` when pointing to a specific case. Use `--open` on macOS when the user asks you to open it. Link the Markdown source when the user needs to edit it.
 
+For a preview the user may open in VS Code's integrated browser, pass `--preview-dir` with an existing Git-ignored scratch folder inside the trusted workspace, then link the path printed by that run. VS Code checks workspace trust for local HTML files. If the project has no suitable scratch folder, use the system temporary preview in the default browser. In VS Code the original Markdown can also be opened with the Visual Markdown Viewer.
+
 ## Shape the page before you write it
 
 People read the page top to bottom in the preview, and as a canvas in the viewer: the `##` headings form its outline and every `steps` entry becomes a row that opens its own page. Pick the shape by what the reader does with the page:
