@@ -6,6 +6,7 @@ import { CanvasView } from './components/CanvasView.jsx';
 import { CommandMenu } from './components/CommandMenu.jsx';
 import { ExportMenu } from './components/ExportMenu.jsx';
 import { FeedbackContext, FeedbackDialog } from './components/Feedback.jsx';
+import { LinkActions } from './components/LinkActions.jsx';
 import { Lightbox, MediaContext } from './components/Lightbox.jsx';
 import { ScrollAids } from './components/ScrollAids.jsx';
 import { SubPage } from './components/SubPage.jsx';
@@ -238,6 +239,8 @@ export function App({ initial }) {
     if (route.view !== 'list' && scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [route]);
 
+  const showLinkCopyResult = useCallback(ok => setToast(ok ? t.linkCopied : t.linkCopyFailed), [t]);
+
   // Live updates from the VS Code extension.
   useEffect(() => {
     if (!editor) return undefined;
@@ -245,17 +248,18 @@ export function App({ initial }) {
       if (message?.type === 'update') {
         setData(message.content);
         setNotice('');
-      } else if (message?.type === 'error') setNotice(message.message);
+      } else if (message?.type === 'externalLinkCopied') showLinkCopyResult(message.ok);
+      else if (message?.type === 'error') setNotice(message.message);
     };
     addEventListener('message', onMessage);
     editor.postMessage({ type: 'ready' });
     return () => removeEventListener('message', onMessage);
-  }, []);
+  }, [showLinkCopyResult]);
 
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
-      if (media || feedback) return;
+      if (event.defaultPrevented || media || feedback || event.target?.closest?.('[role=menu]')) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setMenu(open => !open);
@@ -432,6 +436,7 @@ export function App({ initial }) {
             )}
           </AnimatePresence>
           <ScrollAids scrollRef={scrollRef} t={t} screen={screen} />
+          <LinkActions t={t} onCopyResult={showLinkCopyResult}>
           <main ref={scrollRef} className="relative min-h-0 flex-1 overflow-y-auto" style={{ '--vm-wide': WIDTHS[view.width] ?? 1 }}>
             <div style={{ zoom: view.zoom }}>
             <AnimatePresence mode="wait" initial={false} custom={direction}>
@@ -470,6 +475,7 @@ export function App({ initial }) {
             </AnimatePresence>
             </div>
           </main>
+          </LinkActions>
           <AnimatePresence>
             {toast && (
               <motion.div

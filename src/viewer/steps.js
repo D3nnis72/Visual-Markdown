@@ -1,6 +1,7 @@
 import { CAPTION_ICONS } from '../icons.js';
 import { escapeHtml } from '../html.js';
 import { t } from '../labels.js';
+import { linkMetadata } from '../links.js';
 import { validateSteps } from '../steps/compute.js';
 import { parseSteps } from '../steps/parse.js';
 
@@ -86,6 +87,7 @@ export function extractSteps(source, { lang, inline }) {
       id: step.id, title: step.label, workflow: stepWorkflow(step), topic: block.topic ?? '',
       updated: /^\d{4}-\d{2}-\d{2}$/.test(step.updated ?? '') ? step.updated : undefined,
       line: step.line, kind: 'step', priority: step.priority ?? undefined, owner: step.who ?? undefined,
+      links: [linkMetadata(step.ticket)].filter(Boolean),
       html: stepHtml(step, { lang, inline, ids }),
     };
   }));

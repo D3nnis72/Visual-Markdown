@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { loadCanvas, loadDocument, sectionLines } from '../src/viewer/canvas.js';
-import { renderPage, renderPrint } from '../src/viewer/page.js';
+import { canvasContent, renderPage, renderPrint } from '../src/viewer/page.js';
 import { nextZoom, outlineLayout } from '../src/viewer/app/view.js';
 import { scopeIds } from '../src/viewer/scope-ids.js';
 
@@ -72,6 +72,23 @@ test('point text cannot close the data block that carries the canvas', async t =
   assert.equal(data.points[0].updated, '2026-12-05');
 });
 
+test('case links and component reach the point header and printed reading view', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const canvas = join(root, 'test.canvas.md');
+  await writeFile(canvas, '# Prüfung\n\n## Fälle\n\n- [Eintrag](one.md)\n');
+  await writeFile(join(root, 'one.md'), [
+    '---', 'visual:', '  component: Catalog orders', '  links:',
+    '    - "[Core-Chat](https://teams.microsoft.com/l/message/example?a=1&b=2)"',
+    '    - "[Unsafe](javascript:alert(1))"', '---', '# Beispiel', '', 'Text.', '',
+  ].join('\n'));
+  const model = await loadCanvas(canvas);
+  const [point] = canvasContent(model).points;
+  assert.equal(point.component, 'Catalog orders');
+  assert.deepEqual(point.links, [{ label: 'Core-Chat', href: 'https://teams.microsoft.com/l/message/example?a=1&b=2' }]);
+  assert.match(await renderPrint(model), /<a href="https:\/\/teams\.microsoft\.com\/l\/message\/example\?a=1&amp;b=2">Core-Chat<\/a>/);
+});
+
 test('two copies of a diagram keep their own markers and styles', () => {
   const svg = '<svg id="m"><style>#m .edge{stroke:#333}</style><marker id="end"></marker>' +
     '<path marker-end="url(#end)"></path><a href="#end">x</a><a href="#elsewhere">y</a></svg>';
@@ -114,7 +131,7 @@ test('a normal Visual Markdown document opens with its steps as points', async t
     '---', 'visual:', '  as-of: 2026-12-05', '  status: In Progress', '---', '# Vergabe', '', 'Einleitung.', '',
     '## Nächste Schritte {#schritte updated=2026-12-05}', '', '```steps',
     '- [x] lesen: Angebot neu lesen | updated: 2026-12-05',
-    '- [ ] senden: Datei schicken | priority: P1 | owner: Dennis | after: lesen | see: [Savings](#savings)',
+    '- [ ] senden: Datei schicken | priority: P1 | owner: Dennis | after: lesen | see: [Savings](#savings) | ticket: [EX-4](https://linear.app/example/issue/EX-4)',
     '  Johannes will die Datei vorher an Accenture geben.',
     '```', '', '## Savings {#savings}', '', 'Text.', '',
   ].join('\n'));
@@ -124,6 +141,7 @@ test('a normal Visual Markdown document opens with its steps as points', async t
   assert.deepEqual(points.map(point => [point.id, point.workflow, point.topic, point.line]),
     [['lesen', 'done', 'Nächste Schritte', 13], ['senden', 'todo', 'Nächste Schritte', 14]]);
   const senden = points[1];
+  assert.deepEqual(canvasContent(model).points[1].links, [{ label: 'EX-4', href: 'https://linear.app/example/issue/EX-4' }]);
   assert.equal(senden.priority, 'P1');
   assert.match(senden.html, /Johannes will die Datei/);
   assert.match(senden.html, /data-point="lesen"/);

@@ -37,7 +37,7 @@ export function canvasContent(canvas) {
     statuses: Object.fromEntries(Object.keys(WORKFLOWS).map(workflow => [workflow, statusLabel(workflow, canvas.lang)])),
     points: canvas.groups.flatMap(group => group.points.map(point => ({
       id: point.id, title: point.title, workflow: point.workflow, status: point.status,
-      topic: group.title, updated: point.updated, html: point.html,
+      topic: group.title, updated: point.updated, html: point.html, component: point.component, links: point.links,
       ...(point.kind === 'step' ? { kind: 'step', priority: point.priority, owner: point.owner } : {}),
     }))),
   };
@@ -56,6 +56,8 @@ function readingView(canvas) {
     ${lists}${pages}
     ${canvas.groups.map(group => group.points.map(point => `<article id="${anchor(point.id)}" data-note="${esc(point.id)}" data-workflow="${point.workflow}">
       <div class="viewer-note-head"><h2>${esc(point.title)}</h2><span class="viewer-state">${statusIcon(point.workflow)} ${esc(point.status)}</span></div>
+      ${point.component ? `<p>${esc(point.component)}</p>` : ''}
+      ${point.links?.length ? `<p>${point.links.map(link => `<a href="${esc(link.href)}">${esc(link.label)}</a>`).join(' · ')}</p>` : ''}
       <div class="viewer-prose">${point.html}</div>
     </article>`).join('')).join('')}`;
 }

@@ -70,6 +70,8 @@ Split issues that occur on different pages or can be finished independently; kee
 
 Responsibility follows the person actually responsible, not a name on the page or the existence of a ticket; leave it neutral until established. When you create a ticket or update an overview, read each linked Linear issue's current status and assignee through the connector and store them in `ticket-status` and `ticket-owner`, with their exact names (In Review, Done (Eng), Staging).
 
+On a case point page, put the direct Linear issue and the Teams thread where the reader acts in the [header metadata](../../README.md#falllinks). Label them with the issue ID or the conversation so the destination is clear. Use the existing `ticket` field for steps. Add `component` only when the affected product area is known. Put supporting links with the relevant evidence, and keep the links a recipient needs inside any copyable message.
+
 A finished ticket does not meet `done-when`: a pending local retest keeps the step open with the retest owner. Canceled or duplicate work does not unblock what depends on it. If Linear is not reachable, keep the last checked facts and name the gap in `status`. Do not add `ticket-sync: true` or install the sync service unless asked; see `docs/linear-sync.md`.
 
 ## Dates mean "content last changed or confirmed"

@@ -5,6 +5,7 @@ import sanitizeHtml from 'sanitize-html';
 import { transform } from '../core.js';
 import { readVisual } from '../frontmatter.js';
 import { escapeHtml } from '../html.js';
+import { linkMetadata } from '../links.js';
 import { isInternal } from '../share.js';
 import { WORKFLOWS } from '../steps/schema.js';
 import { createMermaidRenderer, renderChart } from './diagrams.js';
@@ -137,6 +138,8 @@ function parsePoint(source, file) {
   return {
     id, title: heading?.[1] ?? id, workflow,
     badges: visual?.badges, internal: isInternal(visual),
+    component: visual?.component || undefined,
+    links: Array.isArray(visual?.links) ? visual.links.map(linkMetadata).filter(Boolean) : [],
     updated: /^\d{4}-\d{2}-\d{2}$/.test(visual?.['as-of'] ?? '') ? visual['as-of'] : undefined,
     body: state ? remainder.slice(state[0].length) : remainder,
   };

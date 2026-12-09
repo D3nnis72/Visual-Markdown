@@ -10,6 +10,7 @@ import { CARD_START, CARD_COLORS, CARD_ICONS } from './cards.js';
 import { BADGE_COLORS } from './badges.js';
 import { SHARE_VALUES } from './share.js';
 import { collectReferences } from './references.js';
+import { linkMetadata } from './links.js';
 
 const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 // A viewer row shows about 60 characters of a step title; well past that the distinguishing words get cut off.
@@ -69,6 +70,12 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
   const findings = [];
   const add = (level, line, key, vars) => findings.push({ level, line, message: t(lang, key, vars) });
   const lineOf = pattern => Math.max(1, lines.findIndex((line, i) => i <= endLine && pattern.test(line)) + 1);
+  if (visual && 'links' in visual) {
+    const line = lineOf(/^ {2}links:/);
+    if (!Array.isArray(visual.links) || !visual.links.length || visual.links.some(link => !linkMetadata(link))) {
+      add('error', line, 'checkMetadataLinks');
+    }
+  }
   const dates = [];
   const checkDate = (value, line, what, stale = true) => {
     const date = parseDate(value);

@@ -35,16 +35,31 @@ var __visualMarkdown = (() => {
     if (endLine < 0) return { visual: null, endLine: -1 };
     let visual = null;
     let inVisual = false;
+    let inLinks = false;
     for (const line of lines.slice(1, endLine)) {
       if (line === "visual:") {
         visual = {};
         inVisual = true;
         continue;
       }
-      if (line && !line.startsWith(" ")) inVisual = false;
+      if (line && !line.startsWith(" ")) {
+        inVisual = false;
+        inLinks = false;
+      }
       if (!inVisual) continue;
+      if (/^ {2}links:\s*$/.test(line)) {
+        visual.links = [];
+        inLinks = true;
+        continue;
+      }
+      const item = inLinks && /^ {4}-\s+(.*?)\s*$/.exec(line);
+      if (item) {
+        visual.links.push(item[1].replace(/^(['"])(.*)\1$/, "$2"));
+        continue;
+      }
       const match = /^ {2}([^\s:][^:]*):\s*(.*?)\s*$/.exec(line);
       if (match) {
+        inLinks = false;
         const value = match[2].replace(/^(["'])(.*)\1$/, "$2");
         visual[match[1]] = value;
       }
@@ -142,6 +157,7 @@ var __visualMarkdown = (() => {
       errSeries: "ein Streudiagramm zeigt h\xF6chstens {max} Farben",
       checkNoVisual: "kein `visual:` im Frontmatter",
       checkMissing: "`{field}` fehlt unter `visual:`",
+      checkMetadataLinks: "visual.links erwartet eine Liste aus Markdown-Links mit HTTP- oder HTTPS-Ziel",
       checkBadDate: "\u201E{value}\u201C ist kein Datum im Format JJJJ-MM-TT",
       checkStale: "{what} ist \xE4lter als {days} Tage ({date})",
       checkShare: "Datei liegt unter Customers/, aber `share: intern` fehlt",
@@ -283,6 +299,7 @@ var __visualMarkdown = (() => {
       errSeries: "a scatter chart shows at most {max} colors",
       checkNoVisual: "no `visual:` in the front matter",
       checkMissing: "`{field}` is missing under `visual:`",
+      checkMetadataLinks: "visual.links expects a list of Markdown links with HTTP or HTTPS destinations",
       checkBadDate: '"{value}" is not a date in the form YYYY-MM-DD',
       checkStale: "{what} is older than {days} days ({date})",
       checkShare: "file is under Customers/ but `share: intern` is missing",

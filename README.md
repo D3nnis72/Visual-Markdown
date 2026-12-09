@@ -72,6 +72,22 @@ Die Canvas-Datei ist ein normales Visual-Markdown-Dokument mit einem Titel und T
 
 Passe beim Statuswechsel auch die Beschreibung an. Offen steht die Frage im Vordergrund. In Arbeit steht dort der vereinbarte Auftrag. Im Review beschreibst du den aktuellen Stand und was geprüft werden soll. Nach der Abnahme bleiben Ergebnis und Beleg.
 
+### Falllinks im Kopf {#falllinks updated=2026-12-09}
+
+Bei einzelnen Punktdateien erscheinen die wichtigsten Ziele neben Status und Datum. Unter `visual.links` steht pro Zeile ein zitierter Markdown-Link mit HTTP- oder HTTPS-Adresse. `component` ist der optionale Name des betroffenen Produktbereichs. Bei Detailseiten aus einem `steps`-Block erscheint der vorhandene Link aus `ticket` im Kopf.
+
+```markdown
+---
+visual:
+  component: Supplier overview
+  links:
+    - "[Linear · EX-42](https://linear.app/example/issue/EX-42)"
+    - "[Teams · Core-Chat](https://teams.microsoft.com/l/message/example)"
+---
+```
+
+Der Rechtsklick auf externe Links öffnet im Visual Markdown Viewer und HTML-Export ein Menü mit „Link öffnen“, „Link kopieren“ und „Als Markdown kopieren“. Per Tastatur geht das über die Kontextmenütaste oder Umschalt+F10. „Link kopieren“ kopiert die reine Adresse. Der Markdown-Befehl kopiert auch den sichtbaren Linktext.
+
 „HTML exportieren“ erzeugt eine eigenständige Datei mit Bildern und Grafiken. Derselbe Export ist über das Terminal verfügbar:
 
 ```bash

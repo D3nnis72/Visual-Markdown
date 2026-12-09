@@ -11,8 +11,8 @@ const viewType = 'visualMarkdown.canvas';
 const documentViewType = 'visualMarkdown.document';
 let renderer;
 function getRenderer() {
-  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js'), import('../src/viewer/pdf.js')])
-    .then(([canvas, page, edit, pdf]) => ({ ...canvas, ...page, ...edit, ...pdf }));
+  renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js'), import('../src/viewer/pdf.js'), import('../src/links.js')])
+    .then(([canvas, page, edit, pdf, links]) => ({ ...canvas, ...page, ...edit, ...pdf, ...links }));
   return renderer;
 }
 
@@ -27,7 +27,7 @@ class CanvasEditor {
     const file = document.uri.fsPath;
     const folder = path.dirname(file);
     const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? folder;
-    const { loadCanvas, loadDocument, renderPage, renderPrint, printPdf, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem } = await getRenderer();
+    const { loadCanvas, loadDocument, renderPage, renderPrint, printPdf, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem, externalUrl } = await getRenderer();
     const disposables = [];
     const watchers = new Map();
     let active = true;
@@ -148,6 +148,16 @@ class CanvasEditor {
           quietUntil = Date.now() + 300;
           for (const candidate of editors) {
             candidate.revealRange(new vscode.Range(line, 0, line, 0), vscode.TextEditorRevealType.AtTop);
+          }
+        } else if (message.type === 'openExternalLink') {
+          if (externalUrl(message.href)) await vscode.env.openExternal(vscode.Uri.parse(message.href));
+        } else if (message.type === 'copyExternalLink') {
+          if (typeof message.text !== 'string') return;
+          try {
+            await vscode.env.clipboard.writeText(message.text);
+            panel.webview.postMessage({ type: 'externalLinkCopied', ok: true });
+          } catch {
+            panel.webview.postMessage({ type: 'externalLinkCopied', ok: false });
           }
         } else if (message.type === 'copyLink') {
           // A Markdown link from the workspace root, the way agents and other documents point at a section.

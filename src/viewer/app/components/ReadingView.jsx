@@ -1,3 +1,4 @@
+import { PointLinks } from './LinkActions.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
 
@@ -30,6 +31,12 @@ export function ReadingView({ data, t, onOpenPoint }) {
               <StatusIcon workflow={point.workflow} />{point.status}
             </span>
           </div>
+          {(point.component || point.links?.length > 0) && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              {point.component && <span>{point.component}</span>}
+              <PointLinks links={point.links} />
+            </div>
+          )}
           <Prose html={point.html} onOpenPoint={onOpenPoint} />
         </section>
       ))}

@@ -1,4 +1,4 @@
-import { CalendarDays, Check, User } from 'lucide-react';
+import { CalendarDays, Check, Layers, User } from 'lucide-react';
 import { PRIORITY_SHAPES } from '../../../icons.js';
 import { motion } from 'motion/react';
 import { useState } from 'react';
@@ -6,6 +6,7 @@ import { formatDate } from '../i18n.js';
 import { cn } from '../lib.js';
 import { Kbd } from '../ui/tooltip.jsx';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover.jsx';
+import { PointLinks } from './LinkActions.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon, TopicDot, topicColor } from './StatusIcon.jsx';
 
@@ -107,9 +108,11 @@ export function PointView({ point, data, t, lang, onOpenPoint, onAnchor, onFile,
         )}
         {point.topic && <span className={chip}><TopicDot color={topicColor(data.topics, point.topic)} />{point.topic}</span>}
         {point.owner && <span className={chip}><User className="size-3.5 text-muted-foreground" />{point.owner}</span>}
+        {point.component && <span className={cn(chip, "h-auto min-h-7")}><Layers className="size-3.5 shrink-0 text-muted-foreground" />{point.component}</span>}
         {point.updated && (
           <span className={chip}><CalendarDays className="size-3.5 text-muted-foreground" /><span className="font-mono text-[12px]">{formatDate(point.updated, lang)}</span></span>
         )}
+        <PointLinks links={point.links} />
       </motion.div>
       <div className="mt-8 border-t border-border pt-8">
         <Prose html={point.html} onOpenPoint={onOpenPoint} onAnchor={onAnchor} onFile={onFile} t={t} />
