@@ -325,7 +325,7 @@ export function App({ initial }) {
         const neighbour = visible[visible.findIndex(candidate => candidate.id === selected) + (down ? 1 : -1)];
         // Steps stay in their own block, so their dependencies keep pointing at steps of the same block.
         const own = data.points.find(candidate => candidate.id === selected);
-        if (neighbour && own?.kind === 'step' && listOf(data, neighbour.id) !== listOf(data, selected)) return;
+        if (neighbour && own?.kind === 'step' && (own.stage !== neighbour.stage || listOf(data, neighbour.id) !== listOf(data, selected))) return;
         if (neighbour) move({ id: selected, target: neighbour.id, position: down ? 'after' : 'before' });
         return;
       }

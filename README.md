@@ -70,6 +70,8 @@ Eine Datei ohne `visual:` im Frontmatter, etwa eine README, liest sich als Dokum
 
 Die Canvas-Datei ist ein normales Visual-Markdown-Dokument mit einem Titel und Themen als Überschriften zweiter Ebene. Davor, dazwischen und danach darf beliebiger Text stehen, auch Karten, Tabellen, Charts und Diagramme. Eine Liste, deren Einträge alle auf Punktdateien verlinken, zeigt der Viewer an genau dieser Stelle als Punktliste mit Status und Datum. Der Umschalter rechts neben dem Titel wechselt zwischen „Dokument“, also dem Text mit seinen Punktlisten, und „Nur Punkte“, einer Tabelle aller Punkte ohne den Text, gruppiert nach Status oder Thema. Die Filter nach Status stehen im Dokument direkt über der ersten Punktliste und gelten für alle Listen der Seite. Ein Punkt beginnt mit einem Titel. Darauf kann `workflow: todo`, `workflow: review` oder ein anderer [Zustand der Arbeitsliste](#steps) folgen. Danach steht die Beschreibung in Markdown. Der Viewer übernimmt die Kennung aus dem Dateinamen und liest Punktdateien und Bilder im Projektordner.
 
+In der Dokumentansicht gruppiert der Viewer jeden `steps`-Block mit `after:` automatisch in nummerierte Stufen. Die Nummern bleiben beim Filtern und Abhaken gleich. Wartet ein Schritt auf Vorgänger, steht das direkt unter seinem Titel. Die Vorgänger sind in der Detailansicht verlinkt. Innerhalb einer Stufe lassen sich Schritte umsortieren.
+
 Passe beim Statuswechsel auch die Beschreibung an. Offen steht die Frage im Vordergrund. In Arbeit steht dort der vereinbarte Auftrag. Im Review beschreibst du den aktuellen Stand und was geprüft werden soll. Nach der Abnahme bleiben Ergebnis und Beleg.
 
 ### Falllinks im Kopf {#falllinks updated=2026-12-09}

@@ -2,7 +2,7 @@ import { CAPTION_ICONS } from '../icons.js';
 import { escapeHtml } from '../html.js';
 import { t } from '../labels.js';
 import { linkMetadata } from '../links.js';
-import { validateSteps } from '../steps/compute.js';
+import { stagesOf, validateSteps } from '../steps/compute.js';
 import { parseSteps } from '../steps/parse.js';
 
 const DEFAULT_WORKFLOW = { done: 'done', running: 'in-progress', waiting: 'on-hold', open: 'todo' };
@@ -73,7 +73,8 @@ export function extractSteps(source, { lang, inline }) {
     if (errors.length || !steps.length) {
       output.push(...lines.slice(index, end + 1));
     } else {
-      found.push({ topic, steps });
+      const stages = steps.some(step => step.after.length) ? stagesOf(steps) : null;
+      found.push({ topic, steps, stages });
       output.push('', `<div class="vm-points" data-vm-points="${steps.map(step => encodeURIComponent(step.id)).join(' ')}" data-vm-kind="steps"></div>`, '');
     }
     index = end;
@@ -87,6 +88,7 @@ export function extractSteps(source, { lang, inline }) {
       id: step.id, title: step.label, workflow: stepWorkflow(step), topic: block.topic ?? '',
       updated: /^\d{4}-\d{2}-\d{2}$/.test(step.updated ?? '') ? step.updated : undefined,
       line: step.line, kind: 'step', priority: step.priority ?? undefined, owner: step.who ?? undefined,
+      stage: block.stages?.get(step.id), after: step.after,
       links: [linkMetadata(step.ticket)].filter(Boolean),
       html: stepHtml(step, { lang, inline, ids }),
     };

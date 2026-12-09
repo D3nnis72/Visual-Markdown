@@ -3,27 +3,15 @@ import { escapeHtml, inline } from '../html.js';
 import { t } from '../labels.js';
 import { svg, PRIORITY_SHAPES, AGENT_ICON, PERSON_ICON, THREAD_ICON, SINCE_ICON, CAPTION_ICONS, DEPENDENCY_ICON, SECTION_ICON, CHEVRON_ICON } from '../icons.js';
 import { badge, updatedBadge, copyButton } from '../meta.js';
+import { stagesOf } from './compute.js';
 
+export { stagesOf };
 
 const icon = (key, className = 'vm-group-icon') => svg(`${className} vm-icon-${key}`, 16, progressShapes[key] ?? PRIORITY_SHAPES[key]);
 const sameText = (left, right) => left?.trim().replace(/\s+/g, ' ').toLowerCase() === right?.trim().replace(/\s+/g, ' ').toLowerCase();
 
 // T3 Code thread mentions look like "[Thread: title; ref=…]"; other references only show the label.
 const threadLabel = (reference, lang) => /^\[Thread:\s*([^;\]]+)/.exec(reference)?.[1].trim() || t(lang, 'thread');
-
-/**
- * Stage of each step: 1 without predecessors, else one more than its latest predecessor.
- * Counted over all dependencies, done ones included, so a number never moves when a step is ticked off.
- */
-export function stagesOf(steps, byId = new Map(steps.map(step => [step.id, step]))) {
-  const stages = new Map();
-  const stage = step => {
-    if (!stages.has(step.id)) stages.set(step.id, step.after.length ? 1 + Math.max(...step.after.map(id => stage(byId.get(id)))) : 1);
-    return stages.get(step.id);
-  };
-  steps.forEach(stage);
-  return stages;
-}
 
 /** Stage groups: finished stages fold away, a stage with a step that can start now says so. */
 function stageGroups(steps, stages, groupOf, lang) {

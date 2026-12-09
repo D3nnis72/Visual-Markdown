@@ -2,6 +2,19 @@ import { WORKFLOWS, isDismissed } from './schema.js';
 import { parseDate } from '../dates.js';
 import { t } from '../labels.js';
 
+/** Call after validation. Finished predecessors still count so stage numbers stay stable. */
+export function stagesOf(steps, byId = new Map(steps.map(step => [step.id, step]))) {
+  const stages = new Map();
+  function stage(step) {
+    if (!stages.has(step.id)) {
+      stages.set(step.id, step.after.length ? 1 + Math.max(...step.after.map(id => stage(byId.get(id)))) : 1);
+    }
+    return stages.get(step.id);
+  }
+  steps.forEach(stage);
+  return stages;
+}
+
 export function validateSteps(steps, lang) {
   const errors = [];
   const byId = new Map();

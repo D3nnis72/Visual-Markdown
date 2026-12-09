@@ -16,8 +16,17 @@ export const passes = (point, view) => (view.filter === 'all' || point.workflow 
 
 /** Point ids in the order the canvas text lists them; points outside a list come last. */
 export function canvasOrder(data) {
-  const placed = Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match => match[1].split(' ').map(decodeURIComponent)).flat();
+  const points = new Map(data.points.map(point => [point.id, point]));
+  const placed = Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match =>
+    stageOrder(match[1].split(' ').map(decodeURIComponent), points)).flat();
   return [...new Set([...placed, ...data.points.map(point => point.id)])];
+}
+
+export const stageOrder = (ids, points) => ids.toSorted((a, b) => (points.get(a)?.stage ?? 0) - (points.get(b)?.stage ?? 0));
+
+export function blockingPredecessors(point, points) {
+  if (closed.has(point.workflow) || point.workflow === 'in-progress' || point.workflow === 'review') return [];
+  return (point.after ?? []).map(id => points.get(id)).filter(predecessor => predecessor && predecessor.workflow !== 'done');
 }
 
 /** Turns the canvas into the groups the list shows for the current display options. */

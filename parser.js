@@ -587,6 +587,17 @@ var __visualMarkdown = (() => {
   }
 
   // src/steps/compute.js
+  function stagesOf(steps, byId = new Map(steps.map((step) => [step.id, step]))) {
+    const stages = /* @__PURE__ */ new Map();
+    function stage(step) {
+      if (!stages.has(step.id)) {
+        stages.set(step.id, step.after.length ? 1 + Math.max(...step.after.map((id) => stage(byId.get(id)))) : 1);
+      }
+      return stages.get(step.id);
+    }
+    steps.forEach(stage);
+    return stages;
+  }
   function validateSteps(steps, lang) {
     const errors2 = [];
     const byId = /* @__PURE__ */ new Map();
@@ -650,15 +661,6 @@ var __visualMarkdown = (() => {
   var icon = (key, className = "vm-group-icon") => svg(`${className} vm-icon-${key}`, 16, progressShapes[key] ?? PRIORITY_SHAPES[key]);
   var sameText = (left, right) => left?.trim().replace(/\s+/g, " ").toLowerCase() === right?.trim().replace(/\s+/g, " ").toLowerCase();
   var threadLabel = (reference2, lang) => /^\[Thread:\s*([^;\]]+)/.exec(reference2)?.[1].trim() || t(lang, "thread");
-  function stagesOf(steps, byId = new Map(steps.map((step) => [step.id, step]))) {
-    const stages = /* @__PURE__ */ new Map();
-    const stage = (step) => {
-      if (!stages.has(step.id)) stages.set(step.id, step.after.length ? 1 + Math.max(...step.after.map((id) => stage(byId.get(id)))) : 1);
-      return stages.get(step.id);
-    };
-    steps.forEach(stage);
-    return stages;
-  }
   function stageGroups(steps, stages, groupOf, lang) {
     const count = Math.max(...stages.values());
     return Array.from({ length: count }, (_, index) => index + 1).map((number) => {

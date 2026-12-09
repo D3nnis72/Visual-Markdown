@@ -41,7 +41,7 @@ export function canvasContent(canvas, { includeSource = false } = {}) {
       id: point.id, title: point.title, workflow: point.workflow, status: point.status,
       topic: group.title, updated: point.updated, html: point.html, component: point.component, links: point.links,
       ...(includeSource ? { source: sourceLocation(point.path, point.line) } : {}),
-      ...(point.kind === 'step' ? { kind: 'step', priority: point.priority, owner: point.owner } : {}),
+      ...(point.kind === 'step' ? { kind: 'step', priority: point.priority, owner: point.owner, stage: point.stage, after: point.after } : {}),
     }))),
   };
 }

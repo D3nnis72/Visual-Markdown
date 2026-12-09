@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { loadCanvas, loadDocument, sectionLines } from '../src/viewer/canvas.js';
 import { canvasContent, renderPage, renderPrint } from '../src/viewer/page.js';
+import { blockingPredecessors, canvasOrder, passes, setPointWorkflow } from '../src/viewer/app/model.js';
 import { nextZoom, outlineLayout } from '../src/viewer/app/view.js';
 import { scopeIds } from '../src/viewer/scope-ids.js';
 import { sourceLocation, sourceRequest } from '../src/viewer/source.js';
@@ -170,6 +171,34 @@ test('a normal Visual Markdown document opens with its steps as points', async t
   assert.doesNotMatch(model.html, /vm-steps-head/);
   assert.match(model.html, /id="punkt-canvas--savings"/);
   assert.deepEqual(model.sections.map(section => [section.level, section.title]), [[2, 'Nächste Schritte'], [2, 'Savings']]);
+});
+
+test('document stages keep their order and blockers across workflow changes and filters', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const file = join(root, 'stages.md');
+  await writeFile(file, [
+    '---', 'visual:', '  lang: de', '---', '# Plan', '', '## Umsetzung', '', '```steps',
+    '- [ ] einstellen: Standardansicht einstellen | after: phase, supplier',
+    '- [x] phase: Phase anzeigen',
+    '- [ ] supplier: Supplier-Spalte ergänzen | priority: P1',
+    '```', '', '## Weiteres', '', '```steps', '- [ ] notiz: Notiz ergänzen', '```', '',
+  ].join('\n'));
+  const data = canvasContent(await loadCanvas(file));
+  const mapOf = content => new Map(content.points.map(point => [point.id, point]));
+  const points = mapOf(data);
+  assert.deepEqual(canvasOrder(data), ['phase', 'supplier', 'einstellen', 'notiz']);
+  assert.deepEqual(data.points.map(point => [point.id, point.stage]), [
+    ['einstellen', 2], ['phase', 1], ['supplier', 1], ['notiz', undefined],
+  ]);
+  const configure = points.get('einstellen');
+  assert.deepEqual(blockingPredecessors(configure, points).map(point => point.id), ['supplier']);
+  assert.deepEqual(canvasOrder(data).filter(id => passes(points.get(id), { filter: 'todo' })), ['supplier', 'einstellen', 'notiz']);
+  const canceled = setPointWorkflow(data, 'supplier', 'canceled');
+  assert.deepEqual(blockingPredecessors(configure, mapOf(canceled)).map(point => point.id), ['supplier']);
+  const finished = setPointWorkflow(data, 'supplier', 'done');
+  assert.equal(mapOf(finished).get('einstellen').stage, 2);
+  assert.deepEqual(blockingPredecessors(configure, mapOf(finished)), []);
 });
 
 test('a plain Markdown file keeps its steps blocks as examples', async t => {
