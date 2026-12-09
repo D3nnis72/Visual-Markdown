@@ -98,6 +98,8 @@ npm run --silent view:temp -- examples/viewer/paketpruefung.canvas.md --point re
 
 Der nächste Aufruf entfernt automatisch erzeugte Vorschauen, die länger als 24 Stunden im temporären Ordner liegen und seither nicht neu erzeugt wurden. Die Vorschau lässt sich bis dahin neu laden. Für eine Kopie mit festem Ablageort gibt es den HTML-Export.
 
+Unter der Werkzeugleiste steht der Pfad zur Markdown-Quelle. Auf einer Fallseite zeigt er auf die Datei des Falls. Ein Klick oder `Alt+Umschalt+O` (`⌥⇧O`) öffnet das Menü. Dort lässt sich die Datei als Text in VS Code öffnen, im Dateiordner anzeigen oder der Pfad kopieren. Die Vorschau im Browser übergibt Öffnen und Anzeigen an die installierte Visual-Markdown-Erweiterung. Der dauerhafte HTML-Export für die Weitergabe enthält keine Quellpfade.
+
 „HTML exportieren“ erzeugt eine eigenständige Datei mit Bildern und Grafiken. Derselbe Export ist über das Terminal verfügbar:
 
 ```bash

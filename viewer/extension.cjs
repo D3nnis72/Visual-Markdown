@@ -1,6 +1,6 @@
 const vscode = require('vscode');
 const path = require('node:path');
-const { appendFile, mkdir, writeFile } = require('node:fs/promises');
+const { appendFile, mkdir, stat, writeFile } = require('node:fs/promises');
 const { randomBytes } = require('node:crypto');
 
 // Feedback from the viewer lands next to the skill it should improve; see skills/visual-markdown-feedback.
@@ -14,6 +14,16 @@ function getRenderer() {
   renderer ??= Promise.all([import('../src/viewer/canvas.js'), import('../src/viewer/page.js'), import('../src/viewer/edit.js'), import('../src/viewer/pdf.js'), import('../src/links.js')])
     .then(([canvas, page, edit, pdf, links]) => ({ ...canvas, ...page, ...edit, ...pdf, ...links }));
   return renderer;
+}
+
+async function showSource(file, line) {
+  const document = await vscode.workspace.openTextDocument(vscode.Uri.file(file));
+  const options = { viewColumn: vscode.ViewColumn.Beside, preview: false };
+  if (line) {
+    const position = new vscode.Position(Math.min(line, document.lineCount) - 1, 0);
+    options.selection = new vscode.Range(position, position);
+  }
+  await vscode.window.showTextDocument(document, options);
 }
 
 class CanvasEditor {
@@ -81,7 +91,7 @@ class CanvasEditor {
     }
 
     function updateView() {
-      if (model && ready) panel.webview.postMessage({ type: 'update', content: canvasContent(model) });
+      if (model && ready) panel.webview.postMessage({ type: 'update', content: canvasContent(model, { includeSource: true }) });
     }
 
     async function refresh() {
@@ -98,7 +108,7 @@ class CanvasEditor {
             model = next;
             for (const dependency of model.dependencies) watch(path.dirname(dependency));
             if (!initialized) {
-              const html = await renderPage(model, { editor: true });
+              const html = await renderPage(model, { includeSource: true });
               if (!active) return;
               panel.webview.html = html;
               initialized = true;
@@ -119,14 +129,22 @@ class CanvasEditor {
         if (message.type === 'ready') {
           ready = true;
           updateView();
-        } else if (message.type === 'source') {
+        } else if (['source', 'sourceFolder', 'sourcePath'].includes(message.type)) {
           const point = points().find(candidate => candidate.id === message.pointId);
-          if (point?.line) {
-            const position = new vscode.Position(point.line - 1, 0);
-            await vscode.window.showTextDocument(vscode.Uri.file(point.path), { selection: new vscode.Range(position, position), preview: false });
-          } else if (point) await vscode.commands.executeCommand('vscode.openWith', vscode.Uri.file(point.path), 'default');
-          // Without a point: the document itself, as text beside the viewer.
-          else if (!message.pointId) await vscode.window.showTextDocument(document, { viewColumn: vscode.ViewColumn.Beside, preview: false });
+          if (message.pointId && !point) return;
+          const sourceFile = point?.path ?? file;
+          if (message.type === 'sourceFolder') {
+            await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(sourceFile));
+          } else if (message.type === 'sourcePath') {
+            try {
+              await vscode.env.clipboard.writeText(sourceFile);
+              panel.webview.postMessage({ type: 'sourcePathCopied', ok: true });
+            } catch {
+              panel.webview.postMessage({ type: 'sourcePathCopied', ok: false });
+            }
+          } else {
+            await showSource(sourceFile, point?.line);
+          }
         } else if (message.type === 'move') {
           const point = points().find(candidate => candidate.id === message.id);
           await write(document, text => moveListItem(text, message, point?.kind === 'step' ? stepItem : linkedPoint(pointOf)));
@@ -227,6 +245,21 @@ class CanvasEditor {
 }
 
 function activate(context) {
+  context.subscriptions.push(vscode.window.registerUriHandler({
+    async handleUri(uri) {
+      const { sourceRequest } = await import('../src/viewer/source.js');
+      const request = sourceRequest(uri.path, uri.query);
+      if (!request) return;
+      try {
+        if (!(await stat(request.file)).isFile()) return;
+        if (request.reveal) await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(request.file));
+        else await showSource(request.file, request.line);
+      } catch (error) {
+        vscode.window.showErrorMessage(error.message);
+      }
+    },
+  }));
+
   for (const type of [viewType, documentViewType]) {
     // The page stays alive in a hidden tab, so switching tabs keeps the reading position; ⌘F searches the text.
     context.subscriptions.push(vscode.window.registerCustomEditorProvider(type, new CanvasEditor(),

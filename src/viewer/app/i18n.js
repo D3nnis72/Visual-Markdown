@@ -1,6 +1,7 @@
 export const copy = {
   de: {
-    all: 'Alle', reading: 'Leseansicht', workspace: 'Arbeitsansicht', source: 'Quelle öffnen', export: 'HTML exportieren',
+    all: 'Alle', reading: 'Leseansicht', workspace: 'Arbeitsansicht', sourceMenu: 'Markdown-Quelle', sourceInCode: 'Markdown in VS Code öffnen', sourceFolder: 'Im Ordner anzeigen',
+    copySourcePath: 'Dateipfad kopieren', pathCopied: 'Dateipfad kopiert', pathCopyFailed: 'Dateipfad konnte nicht kopiert werden', export: 'HTML exportieren',
     previous: 'Vorheriger Punkt', next: 'Nächster Punkt', back: 'Zur Übersicht',
     display: 'Anzeige', grouping: 'Gruppierung', ordering: 'Sortierung', status: 'Status', topic: 'Thema', none: 'Keine',
     manual: 'Canvas-Reihenfolge', title: 'Titel', updated: 'Aktualisiert',
@@ -28,7 +29,8 @@ export const copy = {
     feedbackHint: '⌘↵ sendet. Landet im Feedback-Eingang des Repos.', feedbackSaved: 'Feedback gespeichert', cancel: 'Abbrechen', send: 'Senden',
   },
   en: {
-    all: 'All', reading: 'Reading view', workspace: 'Work view', source: 'Open source', export: 'Export HTML',
+    all: 'All', reading: 'Reading view', workspace: 'Work view', sourceMenu: 'Markdown source', sourceInCode: 'Open Markdown in VS Code', sourceFolder: 'Show in folder',
+    copySourcePath: 'Copy file path', pathCopied: 'File path copied', pathCopyFailed: 'Could not copy file path', export: 'Export HTML',
     previous: 'Previous item', next: 'Next item', back: 'Back to overview',
     display: 'Display', grouping: 'Grouping', ordering: 'Ordering', status: 'Status', topic: 'Topic', none: 'None',
     manual: 'Canvas order', title: 'Title', updated: 'Updated',

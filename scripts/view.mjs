@@ -60,7 +60,7 @@ async function view() {
   }
   const pending = `${target}.${randomUUID()}.tmp`;
   try {
-    await writeFile(pending, await renderPage(model), { mode: 0o600, flag: 'wx' });
+    await writeFile(pending, await renderPage(model, { includeSource: true }), { mode: 0o600, flag: 'wx' });
     await rename(pending, target);
   } finally {
     await rm(pending, { force: true });

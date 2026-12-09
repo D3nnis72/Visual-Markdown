@@ -390,7 +390,7 @@ export async function loadCanvas(file, { workspace = dirname(file), cached = new
   sections = sectionLines(source, sections);
   ({ html, sections, pages } = splitPages(html, sections));
   const lines = source.split(/\r?\n/).length;
-  return { title, groups, lang, dependencies, internal, visual, diagrams, html, sections, pages, index, lines };
+  return { title, path: canvas, groups, lang, dependencies, internal, visual, diagrams, html, sections, pages, index, lines };
 }
 
 /**

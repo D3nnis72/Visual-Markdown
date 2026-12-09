@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, ChevronUp, FileCode2, ListTree, Search, X } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, ListTree, Search, X } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -9,6 +9,7 @@ import { FeedbackContext, FeedbackDialog } from './components/Feedback.jsx';
 import { LinkActions } from './components/LinkActions.jsx';
 import { Lightbox, MediaContext } from './components/Lightbox.jsx';
 import { ScrollAids } from './components/ScrollAids.jsx';
+import { SourceMenu } from './components/SourceMenu.jsx';
 import { SubPage } from './components/SubPage.jsx';
 import { ViewMenu } from './components/ViewMenu.jsx';
 import { WIDTHS, nextZoom, outlineLayout } from './view.js';
@@ -42,6 +43,7 @@ export function App({ initial }) {
   const [notice, setNotice] = useState('');
   const [printing, setPrinting] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [sourceOpen, setSourceOpen] = useState(false);
   const [media, setMedia] = useState(null);
   const [toast, setToast] = useState('');
   const [feedback, setFeedback] = useState(null);
@@ -84,6 +86,7 @@ export function App({ initial }) {
     return canvasOrder(data).filter(id => shown.has(id)).map(id => byId.get(id));
   }, [groups, view.collapsed, view.layout, data, shown]);
   const point = route.view === 'point' ? data.points.find(candidate => candidate.id === route.id) : null;
+  const source = point?.source ?? data.source;
   const position = point ? visible.findIndex(candidate => candidate.id === point.id) : -1;
   // Unit sections of the document, such as tickets, open as pages of their own.
   const pages = useMemo(() => data.pages ?? [], [data.pages]);
@@ -93,6 +96,7 @@ export function App({ initial }) {
   const go = useCallback((next, how = next.view === 'point' || next.view === 'page' ? 'forward' : 'back') => {
     if (route.view === 'list' && scrollRef.current) listScroll.current = scrollRef.current.scrollTop;
     if (next.view === 'list' && route.view === 'point') setSelected(route.id);
+    setSourceOpen(false);
     setDirection(how);
     setRoute(next);
     const hash = routeHash(next);
@@ -239,6 +243,20 @@ export function App({ initial }) {
     if (route.view !== 'list' && scrollRef.current) scrollRef.current.scrollTop = 0;
   }, [route]);
 
+  const showSourceCopyResult = useCallback(ok => setToast(ok ? t.pathCopied : t.pathCopyFailed), [t]);
+  const sourceAction = async type => {
+    setSourceOpen(false);
+    if (editor) editor.postMessage({ type, pointId: point?.id });
+    else if (type === 'sourcePath') {
+      try {
+        await navigator.clipboard.writeText(source.path);
+        showSourceCopyResult(true);
+      } catch {
+        showSourceCopyResult(false);
+      }
+    }
+  };
+
   const showLinkCopyResult = useCallback(ok => setToast(ok ? t.linkCopied : t.linkCopyFailed), [t]);
 
   // Live updates from the VS Code extension.
@@ -249,17 +267,23 @@ export function App({ initial }) {
         setData(message.content);
         setNotice('');
       } else if (message?.type === 'externalLinkCopied') showLinkCopyResult(message.ok);
+      else if (message?.type === 'sourcePathCopied') showSourceCopyResult(message.ok);
       else if (message?.type === 'error') setNotice(message.message);
     };
     addEventListener('message', onMessage);
     editor.postMessage({ type: 'ready' });
     return () => removeEventListener('message', onMessage);
-  }, [showLinkCopyResult]);
+  }, [showLinkCopyResult, showSourceCopyResult]);
 
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
       if (event.defaultPrevented || media || feedback || event.target?.closest?.('[role=menu]')) return;
+      if (source && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyO' && !typing(event.target)) {
+        event.preventDefault();
+        setSourceOpen(open => !open);
+        return;
+      }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setMenu(open => !open);
@@ -321,7 +345,7 @@ export function App({ initial }) {
     // Handle viewer shortcuts first, after focused controls have had their turn.
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage, source]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : subPage ? 'page:' + subPage.id : 'list';
@@ -395,12 +419,6 @@ export function App({ initial }) {
                 </Tooltip>
               )}
               <ViewMenu t={t} view={view} update={update} sections={!point && !reading && view.layout === 'canvas' ? (data.sections ?? []).filter(section => section.level === 2).length : 0} onFoldAll={foldAll} />
-              {editor && (
-                <Tooltip content={t.source}>
-                  {/* On a point page its own file or line, otherwise the document itself. */}
-                  <Button size="icon" id="source" aria-label={t.source} onClick={() => editor.postMessage({ type: 'source', pointId: point?.id })}><FileCode2 /></Button>
-                </Tooltip>
-              )}
               {!reading && (
                 <Tooltip content={t.reading}>
                   <Button size="icon" id="mode" aria-label={t.reading} onClick={() => go({ view: 'reading' }, 'fade')}><BookOpen /></Button>
@@ -414,6 +432,10 @@ export function App({ initial }) {
               )}
             </div>
           </header>
+          <SourceMenu source={source} t={t} open={sourceOpen} onOpenChange={setSourceOpen}
+            onOpenSource={editor ? () => sourceAction('source') : undefined}
+            onReveal={editor ? () => sourceAction('sourceFolder') : undefined}
+            onCopy={() => sourceAction('sourcePath')} />
           <CommandMenu
             open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint} onSection={openAnchor}
             onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}

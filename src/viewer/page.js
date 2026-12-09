@@ -4,6 +4,7 @@ import { escapeHtml as esc } from '../html.js';
 import { renderWatermark } from '../share.js';
 import { WORKFLOWS } from '../steps/schema.js';
 import { statusLabel } from './canvas.js';
+import { sourceLocation } from './source.js';
 import { themeCss } from './theme.js';
 
 const missingBuild = () => {
@@ -22,9 +23,10 @@ const statusIcon = workflow => `<svg class="viewer-state-icon" data-workflow="${
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** The data the React viewer renders; the VS Code extension sends it again after every save. */
-export function canvasContent(canvas) {
+export function canvasContent(canvas, { includeSource = false } = {}) {
   return {
     title: canvas.title,
+    ...(includeSource ? { source: sourceLocation(canvas.path) } : {}),
     lang: canvas.lang,
     internal: Boolean(canvas.internal),
     topics: canvas.groups.map(group => group.title),
@@ -38,6 +40,7 @@ export function canvasContent(canvas) {
     points: canvas.groups.flatMap(group => group.points.map(point => ({
       id: point.id, title: point.title, workflow: point.workflow, status: point.status,
       topic: group.title, updated: point.updated, html: point.html, component: point.component, links: point.links,
+      ...(includeSource ? { source: sourceLocation(point.path, point.line) } : {}),
       ...(point.kind === 'step' ? { kind: 'step', priority: point.priority, owner: point.owner } : {}),
     }))),
   };
@@ -62,7 +65,7 @@ function readingView(canvas) {
     </article>`).join('')).join('')}`;
 }
 
-export async function renderPage(canvas) {
+export async function renderPage(canvas, options) {
   const [theme, css, script, blocks] = await assets;
   const nonce = randomBytes(16).toString('base64');
   const csp = `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'`;
@@ -75,7 +78,7 @@ ${canvas.internal ? renderWatermark(canvas.visual, canvas.lang) : ''}</head>
 <div id="app"></div>
 <p id="viewer-fallback-error" role="status" hidden></p>
 <div id="read" class="markdown-preview" data-for="preview">${readingView(canvas)}</div>
-<script type="application/json" id="canvas-data">${json(canvasContent(canvas))}</script>
+<script type="application/json" id="canvas-data">${json(canvasContent(canvas, options))}</script>
 <script nonce="${nonce}">${script}\n${blocks}</script></body></html>`;
 }
 

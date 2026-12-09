@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -7,6 +7,7 @@ import { loadCanvas, loadDocument, sectionLines } from '../src/viewer/canvas.js'
 import { canvasContent, renderPage, renderPrint } from '../src/viewer/page.js';
 import { nextZoom, outlineLayout } from '../src/viewer/app/view.js';
 import { scopeIds } from '../src/viewer/scope-ids.js';
+import { sourceLocation, sourceRequest } from '../src/viewer/source.js';
 
 test('a saved point update drives both views and keeps the existing chart available offline', async t => {
   const root = await mkdtemp(join(tmpdir(), 'canvas-viewer-'));
@@ -29,6 +30,11 @@ test('a saved point update drives both views and keeps the existing chart availa
   const data = JSON.parse(/<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html)[1]);
   assert.deepEqual(data.topics, ['Pakete']);
   assert.equal(data.points[0].id, 'one');
+  assert.equal(data.source, undefined);
+  assert.equal(data.points[0].source, undefined);
+  const local = canvasContent(after, { includeSource: true });
+  assert.equal(local.source.path, await realpath(canvas));
+  assert.equal(local.points[0].source.path, await realpath(source));
   assert.equal(data.points[0].workflow, 'review');
   assert.equal(data.points[0].status, 'Im Review');
   assert.equal(data.points[0].topic, 'Pakete');
@@ -87,6 +93,20 @@ test('case links and component reach the point header and printed reading view',
   assert.equal(point.component, 'Catalog orders');
   assert.deepEqual(point.links, [{ label: 'Core-Chat', href: 'https://teams.microsoft.com/l/message/example?a=1&b=2' }]);
   assert.match(await renderPrint(model), /<a href="https:\/\/teams\.microsoft\.com\/l\/message\/example\?a=1&amp;b=2">Core-Chat<\/a>/);
+});
+
+test('source links round-trip paths with special characters and reject non-Markdown locations', () => {
+  const file = join(tmpdir(), 'Work & Notes #2', 'Case Ä.md');
+  const source = sourceLocation(file, 12);
+  for (const [href, reveal] of [[source.editorHref, false], [source.folderHref, true]]) {
+    const url = new URL(href);
+    assert.deepEqual(sourceRequest(url.pathname, url.search), { file, line: 12, reveal });
+  }
+  for (const invalid of ['relative.md', join(tmpdir(), 'private.txt')]) {
+    const url = new URL(sourceLocation(invalid).editorHref);
+    assert.equal(sourceRequest(url.pathname, url.search), null);
+  }
+  assert.equal(sourceRequest('/other', new URL(source.editorHref).search), null);
 });
 
 test('two copies of a diagram keep their own markers and styles', () => {

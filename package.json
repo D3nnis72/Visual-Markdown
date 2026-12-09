@@ -10,6 +10,7 @@
     "vscode": "^1.110.0",
     "node": ">=22.12.0"
   },
+  "activationEvents": ["onUri"],
   "contributes": {
     "customEditors": [
       {

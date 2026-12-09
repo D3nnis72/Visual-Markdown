@@ -35,6 +35,9 @@ test('the preview command reuses one private file, rebases links and prunes only
   assert.equal(await view(source, '--point', 'case'), first + '#punkt-case');
   const html = await readFile(first, 'utf8');
   assert.match(html, /Refreshed detail/);
+  const data = JSON.parse(/<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html)[1]);
+  assert.equal(data.source.path, await realpath(source));
+  assert.equal(data.points[0].source.path, await realpath(point));
   const rebased = relative(dirname(first), await realpath(unrelated)).split(sep).map(encodeURIComponent).join('/');
   assert.ok(html.includes('href="' + rebased + '#verified"'));
   await assert.rejects(stat(old), { code: 'ENOENT' });
