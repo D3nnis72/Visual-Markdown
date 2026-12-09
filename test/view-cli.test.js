@@ -26,15 +26,20 @@ test('the preview command reuses one private file, rebases links and prunes only
   })).stdout.trim();
 
   const first = await view(source);
+  const original = await stat(first);
   const old = await view(other);
   const keep = join(dirname(first), 'manual.html');
   await writeFile(keep, 'manual file');
   const before = new Date(Date.now() - 25 * 60 * 60 * 1000);
   await Promise.all([utimes(old, before, before), utimes(keep, before, before)]);
-  await writeFile(point, '# Refreshed detail\n\n[Evidence](Evidence%20%233.md#verified)\n');
+  await writeFile(point, '# Updated\n\n[Evidence](Evidence%20%233.md#verified)\n');
   assert.equal(await view(source, '--point', 'case'), first + '#punkt-case');
+  const refreshed = await stat(first);
+  assert.equal(refreshed.ino, original.ino);
+  assert.ok(refreshed.size < original.size);
   const html = await readFile(first, 'utf8');
-  assert.match(html, /Refreshed detail/);
+  assert.match(html, /Updated/);
+  assert.doesNotMatch(html, /Case detail/);
   const data = JSON.parse(/<script type="application\/json" id="canvas-data">([^<]*)<\/script>/.exec(html)[1]);
   assert.equal(data.source.path, await realpath(source));
   assert.equal(data.points[0].source.path, await realpath(point));

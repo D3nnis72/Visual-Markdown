@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
-import { createHash, randomUUID } from 'node:crypto';
-import { lstat, mkdir, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { closeSync, constants, fstatSync, ftruncateSync, openSync, writeFileSync } from 'node:fs';
+import { lstat, mkdir, readdir, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -38,6 +39,20 @@ async function cleanOldPreviews(directory, target) {
   }
 }
 
+function writePreview(target, html) {
+  const { O_WRONLY, O_CREAT, O_NOFOLLOW } = constants;
+  const file = openSync(target, O_WRONLY | O_CREAT | (O_NOFOLLOW ?? 0), 0o600);
+  try {
+    if (!fstatSync(file).isFile()) throw new Error(`Keine Vorschau-Datei: ${target}`);
+    // T3's file pane authorizes this inode. Replacing it breaks existing preview tabs.
+    const bytes = Buffer.from(html);
+    writeFileSync(file, bytes);
+    ftruncateSync(file, bytes.length);
+  } finally {
+    closeSync(file);
+  }
+}
+
 async function view() {
   const { positionals, values } = parseArgs({
     options: { workspace: { type: 'string' }, point: { type: 'string' }, open: { type: 'boolean' } },
@@ -58,13 +73,7 @@ async function view() {
   if (values.point !== undefined && !model.groups.some(group => group.points.some(point => point.id === values.point))) {
     throw new Error(`Unbekannter Punkt: ${values.point}`);
   }
-  const pending = `${target}.${randomUUID()}.tmp`;
-  try {
-    await writeFile(pending, await renderPage(model, { includeSource: true }), { mode: 0o600, flag: 'wx' });
-    await rename(pending, target);
-  } finally {
-    await rm(pending, { force: true });
-  }
+  writePreview(target, await renderPage(model, { includeSource: true }));
 
   const hash = values.point === undefined ? '' : '#punkt-' + encodeURIComponent(values.point);
   if (values.open) await run('open', ['-u', pathToFileURL(target).href + hash]);

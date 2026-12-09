@@ -33,6 +33,32 @@ const page = {
 
 const typing = target => target?.closest?.('input, textarea, select, [contenteditable="true"], [role="listbox"], [role="dialog"]');
 
+async function writeClipboard(text) {
+  try {
+    if (navigator.clipboard) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Sandboxed file previews can deny the Clipboard API.
+  }
+  const active = document.activeElement;
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+  (active?.closest('[role="dialog"]') ?? document.body).append(field);
+  try {
+    field.select();
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    active?.focus({ preventScroll: true });
+  }
+}
+
 export function App({ initial }) {
   const [data, setData] = useState(initial);
   const t = copy[data.lang] ?? copy.de;
@@ -244,18 +270,19 @@ export function App({ initial }) {
   }, [route]);
 
   const showSourceCopyResult = useCallback(ok => setToast(ok ? t.pathCopied : t.pathCopyFailed), [t]);
-  const sourceAction = async type => {
+  const sourceAction = useCallback(type => {
     setSourceOpen(false);
-    if (editor) editor.postMessage({ type, pointId: point?.id });
-    else if (type === 'sourcePath') {
-      try {
-        await navigator.clipboard.writeText(source.path);
-        showSourceCopyResult(true);
-      } catch {
-        showSourceCopyResult(false);
-      }
+    editor?.postMessage({ type, pointId: point?.id });
+  }, [point?.id]);
+
+  const copySourcePath = useCallback(async () => {
+    if (!source) return;
+    if (editor) sourceAction('sourcePath');
+    else {
+      setSourceOpen(false);
+      showSourceCopyResult(await writeClipboard(source.path));
     }
-  };
+  }, [source, sourceAction, showSourceCopyResult]);
 
   const showLinkCopyResult = useCallback(ok => setToast(ok ? t.linkCopied : t.linkCopyFailed), [t]);
 
@@ -279,9 +306,9 @@ export function App({ initial }) {
   useEffect(() => {
     const onKey = event => {
       if (event.defaultPrevented || media || feedback || event.target?.closest?.('[role=menu]')) return;
-      if (source && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyO' && !typing(event.target)) {
+      if (source && !event.repeat && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyO') {
         event.preventDefault();
-        setSourceOpen(open => !open);
+        copySourcePath();
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -345,7 +372,7 @@ export function App({ initial }) {
     // Handle viewer shortcuts first, after focused controls have had their turn.
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage, source]);
+  }, [route, visible, selected, step, go, openPoint, move, view.layout, view.zoom, update, media, feedback, data, onCanvas, toggleOutline, stepPage, source, copySourcePath]);
 
   const reading = route.view === 'reading';
   const screen = reading ? 'reading' : point ? 'point:' + point.id : subPage ? 'page:' + subPage.id : 'list';
@@ -435,10 +462,11 @@ export function App({ initial }) {
           <SourceMenu source={source} t={t} open={sourceOpen} onOpenChange={setSourceOpen}
             onOpenSource={editor ? () => sourceAction('source') : undefined}
             onReveal={editor ? () => sourceAction('sourceFolder') : undefined}
-            onCopy={() => sourceAction('sourcePath')} />
+            onCopy={copySourcePath} />
           <CommandMenu
             open={menu} onOpenChange={setMenu} data={data} t={t} onOpenPoint={openPoint} onSection={openAnchor}
             onList={() => go({ view: 'list' }, 'fade')} onReading={() => go({ view: 'reading' }, 'fade')}
+            onCopySource={source ? copySourcePath : null}
             onExport={editor ? () => exportAs('html') : null} onPdf={editor ? () => exportAs('pdf') : null}
             onFeedback={editor ? () => setFeedback({ kind: 'document', classes: '', section: '', excerpt: '', headingId: null }) : null}
           />
