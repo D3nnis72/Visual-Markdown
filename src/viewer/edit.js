@@ -1,4 +1,4 @@
-import { STATES, WORKFLOWS } from '../steps/schema.js';
+import { PRIORITIES, STATES, WORKFLOWS } from '../steps/schema.js';
 
 // Edits the viewer writes back into the Markdown files. Both work on the file text, so everything else stays as written.
 
@@ -124,5 +124,23 @@ export function setStepWorkflow(source, id, workflow) {
   });
   if (DEFAULT_WORKFLOW[char] !== workflow) kept.push('workflow: ' + workflow);
   lines[index] = [head.replace(/^- \[[x~! ]\]/i, `- [${char}]`), ...kept].join(' | ');
+  return lines.join(newline);
+}
+
+/** Sets the `priority:` field of step `id`, or removes it for `null`. Returns null for an unknown step or priority. */
+export function setStepPriority(source, id, priority) {
+  if (priority !== null && !PRIORITIES.includes(priority)) return null;
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  const lines = source.split(/\r?\n/);
+  const index = lines.findIndex(line => stepItem(line, id));
+  if (index < 0) return null;
+  const [head, ...fields] = lines[index].split(' | ');
+  const at = fields.findIndex(field => field.slice(0, field.indexOf(':')).trim() === 'priority');
+  const field = priority && 'priority: ' + priority;
+  if (at >= 0) {
+    if (field) fields[at] = field;
+    else fields.splice(at, 1);
+  } else if (field) fields.push(field);
+  lines[index] = [head, ...fields].join(' | ');
   return lines.join(newline);
 }

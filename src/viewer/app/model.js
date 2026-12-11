@@ -90,6 +90,12 @@ export const setPointWorkflow = (data, id, workflow) => ({
   points: data.points.map(point => point.id === id ? { ...point, workflow, status: data.statuses[workflow] ?? point.status } : point),
 });
 
+/** Changes a step's priority (null removes it) in the data until the saved file comes back. */
+export const setPointPriority = (data, id, priority) => ({
+  ...data,
+  points: data.points.map(point => point.id === id ? { ...point, priority: priority ?? undefined } : point),
+});
+
 /** Index of the point list in the canvas text that holds point `id`, or -1. */
 export function listOf(data, id) {
   return Array.from(data.html.matchAll(/data-vm-points="([^"]*)"/g), match => match[1].split(' ').map(decodeURIComponent))

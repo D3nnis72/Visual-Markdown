@@ -5,14 +5,46 @@ import { cn } from '../lib.js';
 import { blockingPredecessors, stageOrder } from '../model.js';
 import { Outline } from './Outline.jsx';
 import { OUTLINE_WIDTH } from '../view.js';
-import { PriorityIcon } from './PointView.jsx';
+import { PriorityIcon, PriorityMenu } from './PriorityMenu.jsx';
 import { Prose } from './Prose.jsx';
 import { StatusIcon } from './StatusIcon.jsx';
+import { CAPTION_ICONS } from '../../../icons.js';
 
 const ease = [0.2, 0.65, 0.3, 1];
+const DEPENDENCY_SHAPE = CAPTION_ICONS.dependencies.replace(/^<svg[^>]*>|<\/svg>$/g, '');
 const DRAG_TYPE = 'application/x-vm-point';
 
-function Row({ point, view, lang, t, points, selected, onOpen, onHover, drag, list, idWidth }) {
+/** What a step still waits for, as small chips that open the step in question. */
+function Waiting({ pending, t, onOpen }) {
+  const shown = pending.slice(0, 3);
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground">
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className="fill-none stroke-current stroke-[1.5]" style={{ color: 'var(--st-on-hold)' }}
+        dangerouslySetInnerHTML={{ __html: DEPENDENCY_SHAPE }} />
+      <span>{t.waitsFor}</span>
+      {shown.map(step => (
+        <span
+          key={step.id}
+          role="link"
+          data-row-action
+          data-waits-for={step.id}
+          title={step.title}
+          onClick={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            onOpen(step.id);
+          }}
+          className="inline-flex h-5 items-center gap-1.5 rounded-md border border-border bg-panel/60 px-1.5 font-mono text-[11px] text-foreground transition-colors hover:border-border-strong hover:bg-hover"
+        >
+          <StatusIcon workflow={step.workflow} className="size-3" />{step.id.toUpperCase()}
+        </span>
+      ))}
+      {pending.length > shown.length && <span className="font-mono text-[11px] text-subtle-foreground">+{pending.length - shown.length}</span>}
+    </span>
+  );
+}
+
+function Row({ point, view, lang, t, points, selected, onOpen, onHover, onPriority, drag, list, idWidth }) {
   const ref = useRef(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -60,14 +92,15 @@ function Row({ point, view, lang, t, points, selected, onOpen, onHover, drag, li
       {target && <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-primary', target === 'before' ? 'top-0' : 'bottom-0')} />}
       {view.props.id && <span style={{ width: idWidth }} className="shrink-0 truncate font-mono text-[12px] text-subtle-foreground max-sm:hidden">{point.id.toUpperCase()}</span>}
       {view.props.status && <StatusIcon workflow={point.workflow} />}
-      {point.priority && <PriorityIcon priority={point.priority} className="-mr-1" />}
+      {point.priority && (
+        <PriorityMenu point={point} t={t} onPriority={point.kind === 'step' ? onPriority : null}
+          className={cn('-mr-1 flex size-6 items-center justify-center rounded-md', onPriority && point.kind === 'step' && 'transition-colors hover:bg-active')}>
+          <PriorityIcon priority={point.priority} />
+        </PriorityMenu>
+      )}
       <span className="min-w-0 flex-1">
         <span className={cn('block text-[14px] text-foreground', !point.stage && 'truncate')}>{point.title}</span>
-        {pending.length > 0 && (
-          <span className="mt-0.5 block text-[12px] text-[var(--st-on-hold)]" title={pending.map(step => step.title).join('\n')}>
-            {pending.length === 1 ? t.waitForStep(pending[0].id.toUpperCase()) : t.waitForSteps(pending.length)}
-          </span>
-        )}
+        {pending.length > 0 && <Waiting pending={pending} t={t} onOpen={onOpen} />}
       </span>
       {view.props.status && <span className="w-[92px] shrink-0 truncate text-[12.5px] text-muted-foreground max-sm:hidden">{point.status}</span>}
       {view.props.updated && <span className="w-14 shrink-0 text-right font-mono text-[12px] text-subtle-foreground">{formatDate(point.updated, lang)}</span>}
@@ -117,7 +150,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   );
 }
 
-export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onAnchor, onFile, scrollRef, restoreScroll, header, controls, folding, outline, onCloseOutline }) {
+export function CanvasView({ data, t, lang, view, shown, selected, setSelected, onOpen, onMove, onPriority, onAnchor, onFile, scrollRef, restoreScroll, header, controls, folding, outline, onCloseOutline }) {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = restoreScroll;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -164,7 +197,7 @@ export function CanvasView({ data, t, lang, view, shown, selected, setSelected, 
     },
   } : null;
 
-  const rowProps = { points, shown, t, view, lang, onOpen, onHover: setSelected };
+  const rowProps = { points, shown, t, view, lang, onOpen, onPriority, onHover: setSelected };
 
   return (
     // A docked outline takes a column on the right; the text centres in what is left.

@@ -18,7 +18,7 @@ import { ListView } from './components/ListView.jsx';
 import { PointView } from './components/PointView.jsx';
 import { ReadingView } from './components/ReadingView.jsx';
 import { copy } from './i18n.js';
-import { buildGroups, canvasOrder, listOf, movePoint, parseHash, passes, routeHash, setPointWorkflow } from './model.js';
+import { buildGroups, canvasOrder, listOf, movePoint, parseHash, passes, routeHash, setPointPriority, setPointWorkflow } from './model.js';
 import { editor, loadState, saveState } from './state.js';
 import { useScrollSync } from './sync.js';
 import { Button } from './ui/button.jsx';
@@ -218,6 +218,10 @@ export function App({ initial }) {
     setData(current => setPointWorkflow(current, id, workflow));
     editor.postMessage({ type: 'workflow', pointId: id, workflow });
   }, []);
+  const changePriority = useCallback((id, priority) => {
+    setData(current => setPointPriority(current, id, priority));
+    editor.postMessage({ type: 'priority', pointId: id, priority });
+  }, []);
   const stepPage = useCallback(delta => {
     const target = pages[pageIndex + delta];
     if (target) go({ view: 'page', id: target.id }, delta < 0 ? 'back' : 'forward');
@@ -305,7 +309,7 @@ export function App({ initial }) {
   // Keyboard: j/k or arrows move, Enter opens, Esc goes back.
   useEffect(() => {
     const onKey = event => {
-      if (event.defaultPrevented || media || feedback || event.target?.closest?.('[role=menu]')) return;
+      if (event.defaultPrevented || media || feedback || event.target?.closest?.('[role=menu], [data-row-action]')) return;
       if (source && !event.repeat && event.altKey && event.shiftKey && !event.metaKey && !event.ctrlKey && event.code === 'KeyO') {
         event.preventDefault();
         copySourcePath();
@@ -354,6 +358,7 @@ export function App({ initial }) {
       } else if (route.view === 'point') {
         if (key === 'Escape') go({ view: 'list' });
         else if (key === 's' && editor) document.getElementById('status-menu')?.click();
+        else if (key === 'p' && editor) document.getElementById('priority-menu')?.click();
         else if (key === 'ArrowDown' || key === 'j') step(1);
         else if (key === 'ArrowUp' || key === 'k') step(-1);
         else return;
@@ -496,7 +501,7 @@ export function App({ initial }) {
                 {subPage ? (
                   <SubPage page={subPage} data={data} t={t} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} />
                 ) : point ? (
-                  <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} onWorkflow={editor ? changeWorkflow : null} />
+                  <PointView point={point} data={data} t={t} lang={data.lang} onOpenPoint={openPoint} onAnchor={openAnchor} onFile={openFile} onWorkflow={editor ? changeWorkflow : null} onPriority={editor ? changePriority : null} />
                 ) : reading ? (
                   <ReadingView data={data} t={t} onOpenPoint={openPoint} />
                 ) : (
@@ -511,7 +516,7 @@ export function App({ initial }) {
                 ) : (
                   <CanvasView
                     data={data} t={t} lang={data.lang} view={view} shown={shown}
-                    selected={selected} setSelected={setSelected} onOpen={openPoint} onMove={editor ? move : null}
+                    selected={selected} setSelected={setSelected} onOpen={openPoint} onMove={editor ? move : null} onPriority={editor ? changePriority : null}
                     onAnchor={openAnchor} onFile={openFile}
                     scrollRef={scrollRef} restoreScroll={listScroll.current}
                     header={<OverviewHeader data={data} t={t} view={view} update={update} controls={false} />}

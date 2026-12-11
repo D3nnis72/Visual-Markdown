@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { linkedPoint, moveListItem, setStepWorkflow, setWorkflow, stepItem } from '../src/viewer/edit.js';
+import { linkedPoint, moveListItem, setStepPriority, setStepWorkflow, setWorkflow, stepItem } from '../src/viewer/edit.js';
 import { movePoint } from '../src/viewer/app/model.js';
 
 const canvas = `# Paket
@@ -98,4 +98,13 @@ test('a step changes its checkbox and keeps a workflow field only where the chec
 test('a step moves with its description inside its block', () => {
   assert.match(moveListItem(steps, { id: 'eins', target: 'drei', position: 'after' }, stepItem),
     /- \[~\] zwei: .*\n- \[x\] drei: Dritter Schritt\n- \[ \] eins: .*\n  Beschreibung von eins\.\n```/);
+});
+
+test('a step gets, changes and loses its priority field without touching other fields', () => {
+  assert.match(setStepPriority(steps, 'eins', 'P1'), /- \[ \] eins: Erster Schritt \| owner: Dennis \| waiting-for: Antwort von SLB \| updated: 2026-12-04 \| priority: P1\n/);
+  const urgent = setStepPriority(steps, 'zwei', 'P1');
+  assert.match(setStepPriority(urgent, 'zwei', 'P3'), /- \[~\] zwei: Zweiter Schritt \| workflow: review \| after: eins \| priority: P3\n/);
+  assert.match(setStepPriority(urgent, 'zwei', null), /- \[~\] zwei: Zweiter Schritt \| workflow: review \| after: eins\n/);
+  assert.equal(setStepPriority(steps, 'vier', 'P1'), null);
+  assert.equal(setStepPriority(steps, 'eins', 'P9'), null);
 });

@@ -37,7 +37,7 @@ class CanvasEditor {
     const file = document.uri.fsPath;
     const folder = path.dirname(file);
     const workspace = vscode.workspace.getWorkspaceFolder(document.uri)?.uri.fsPath ?? folder;
-    const { loadCanvas, loadDocument, renderPage, renderPrint, printPdf, canvasContent, moveListItem, setWorkflow, setStepWorkflow, linkedPoint, stepItem, externalUrl } = await getRenderer();
+    const { loadCanvas, loadDocument, renderPage, renderPrint, printPdf, canvasContent, moveListItem, setWorkflow, setStepWorkflow, setStepPriority, linkedPoint, stepItem, externalUrl } = await getRenderer();
     const disposables = [];
     const watchers = new Map();
     let active = true;
@@ -152,6 +152,9 @@ class CanvasEditor {
           const point = points().find(candidate => candidate.id === message.pointId);
           if (point?.kind === 'step') await write(document, text => setStepWorkflow(text, point.id, message.workflow));
           else if (point) await write(await vscode.workspace.openTextDocument(vscode.Uri.file(point.path)), text => setWorkflow(text, message.workflow));
+        } else if (message.type === 'priority') {
+          const point = points().find(candidate => candidate.id === message.pointId);
+          if (point?.kind === 'step') await write(document, text => setStepPriority(text, point.id, message.priority));
         } else if (message.type === 'open') {
           let name;
           try { name = decodeURIComponent(String(message.href).split(/[?#]/, 1)[0]); } catch { return; }
