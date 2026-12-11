@@ -44,13 +44,15 @@ function Waiting({ pending, t, onOpen }) {
   );
 }
 
-function Row({ point, view, lang, t, points, selected, onOpen, onHover, onPriority, drag, list, idWidth }) {
+function Row({ point, view, lang, t, points, selected, onOpen, onHover, onPriority, drag, list }) {
   const ref = useRef(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
   const target = drag?.over?.id === point.id ? drag.over.position : null;
   const pending = point.stage ? blockingPredecessors(point, points) : [];
+  // The id sits small above the title; compact rows keep one line and put it in front of the title.
+  const idAbove = view.props.id && !view.compact;
   return (
     <a
       ref={ref}
@@ -86,11 +88,10 @@ function Row({ point, view, lang, t, points, selected, onOpen, onHover, onPriori
       onMouseMove={() => onHover(point.id)}
       className={cn(
         'vm-point-row relative flex items-center gap-3 rounded-lg px-3 outline-none transition-[background-color,opacity] duration-75 data-[selected]:bg-hover focus-visible:bg-hover data-[dragging]:opacity-40',
-        point.stage ? (view.compact ? 'min-h-9 py-1.5' : 'min-h-11 py-2') : (view.compact ? 'h-9' : 'h-11'),
+        view.compact ? (point.stage ? 'min-h-9 py-1.5' : 'h-9') : (point.stage || idAbove ? 'min-h-[52px] py-2' : 'h-11'),
       )}
     >
       {target && <span aria-hidden="true" className={cn('pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-primary', target === 'before' ? 'top-0' : 'bottom-0')} />}
-      {view.props.id && <span style={{ width: idWidth }} className="shrink-0 truncate font-mono text-[12px] text-subtle-foreground max-sm:hidden">{point.id.toUpperCase()}</span>}
       {view.props.status && <StatusIcon workflow={point.workflow} />}
       {point.priority && (
         <PriorityMenu point={point} t={t} onPriority={point.kind === 'step' ? onPriority : null}
@@ -99,7 +100,11 @@ function Row({ point, view, lang, t, points, selected, onOpen, onHover, onPriori
         </PriorityMenu>
       )}
       <span className="min-w-0 flex-1">
-        <span className={cn('block text-[14px] text-foreground', !point.stage && 'truncate')}>{point.title}</span>
+        {idAbove && <span className="mb-0.5 block truncate font-mono text-[11px] leading-4 text-subtle-foreground">{point.id.toUpperCase()}</span>}
+        <span className={cn('block text-[14px] text-foreground', !point.stage && 'truncate')}>
+          {view.props.id && view.compact && <span className="mr-2 font-mono text-[11px] text-subtle-foreground">{point.id.toUpperCase()}</span>}
+          {point.title}
+        </span>
         {pending.length > 0 && <Waiting pending={pending} t={t} onOpen={onOpen} />}
       </span>
       {view.props.status && <span className="w-[92px] shrink-0 truncate text-[12.5px] text-muted-foreground max-sm:hidden">{point.status}</span>}
@@ -113,8 +118,6 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
   const rows = stageOrder(ids, points).map(id => points.get(id)).filter(point => point && shown.has(point.id));
   const groups = Map.groupBy(rows, point => point.stage ?? 0);
   if (!groups.size) groups.set(0, []);
-  // Long step ids like "savings-by-line" get the room they need, up to a limit.
-  const idWidth = `${Math.min(20, Math.max(9, ...ids.map(id => id.length))) + 1}ch`;
   return (
     <div className="vm-point-list my-4">
       {Array.from(groups, ([stage, entries]) => (
@@ -137,7 +140,7 @@ function PointRows({ ids, points, shown, t, selectedId, ...rest }) {
                   transition={{ duration: 0.16, ease }}
                   className="overflow-hidden border-b border-border/70 first:border-t"
                 >
-                  <Row point={point} points={points} t={t} selected={selectedId === point.id} idWidth={idWidth}
+                  <Row point={point} points={points} t={t} selected={selectedId === point.id}
                     {...rest} list={stage ? `${rest.list}:${stage}` : rest.list} />
                 </motion.div>
               ))}
