@@ -90,9 +90,11 @@ visual:
 
 Der Rechtsklick auf externe Links öffnet im Visual Markdown Viewer und HTML-Export ein Menü mit „Link öffnen“, „Link kopieren“ und „Als Markdown kopieren“. Per Tastatur geht das über die Kontextmenütaste oder Umschalt+F10. „Link kopieren“ kopiert die reine Adresse. Der Markdown-Befehl kopiert auch den sichtbaren Linktext.
 
-### Temporäre Vorschau zum Lesen {#temporaere-vorschau updated=2026-12-09}
+### Temporäre Vorschau zum Lesen {#temporaere-vorschau updated=2026-12-11}
 
-Der Befehl erzeugt eine wiederverwendbare HTML-Vorschau und gibt ihren lokalen Pfad aus. Standardmäßig liegt sie im System-Tempordner. Für den integrierten Browser von VS Code gib mit `--preview-dir <ordner>` einen vorhandenen, von Git ignorierten Ordner im vertrauenswürdigen Arbeitsbereich an. Der Befehl legt darin einen privaten Unterordner an. Mit `--point` öffnet der Link direkt einen Punkt, mit `--open` startet auf macOS der Standardbrowser. Ohne `--workspace` gilt der Ordner der Markdown-Datei als Projektordner.
+Der Befehl erzeugt eine wiederverwendbare HTML-Vorschau und gibt ihren lokalen Pfad aus. In einem Git-Projekt liegt sie im selben Projekt wie die Markdown-Datei. Der Befehl verwendet ein Git-ignoriertes `.local`, wenn das Projekt es vorsieht, oder einen privaten, ignorierten Vorschauordner am Projektstamm. So kann der integrierte Browser von VS Code die Datei aus dem vertrauenswürdigen Arbeitsbereich laden. Außerhalb eines Git-Projekts liegt die Vorschau im System-Tempordner. Mit `--preview-dir <ordner>` kannst du einen vorhandenen Ordner vorgeben.
+
+Mit `--point` öffnet der Link direkt einen Punkt, mit `--open` startet auf macOS der Standardbrowser. Ohne `--workspace` gilt der Ordner der Markdown-Datei als Projektordner für verlinkte Dateien.
 
 ```bash
 npm run --silent view:temp -- examples/viewer/paketpruefung.canvas.md --point review-03

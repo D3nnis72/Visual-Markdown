@@ -17,7 +17,7 @@ Regenerate the [temporary HTML preview](../../README.md#temporaere-vorschau) wit
 
 Pass `--workspace` when the preview needs files outside the document's directory and `--point` for a specific case. The latter resolves the case's own source and returns a `previewFragment` for clients that support fragments on local file links. Use `--open` on macOS when the user asks you to open the preview.
 
-For VS Code's integrated browser, pass `--preview-dir` with an existing Git-ignored scratch folder inside the trusted workspace. The HTML frame may block app links, so the separate **Original Markdown** link is the route back to the file. The native **Visual Markdown Viewer** can open its source in a text editor beside the preview.
+For VS Code's integrated browser, use the generated path inside the trusted workspace. Git projects use a private, ignored preview folder automatically. For a trusted workspace without Git, pass `--preview-dir` with a scratch folder inside it. The HTML frame may block app links, so the separate **Original Markdown** link is the route back to the file. The native **Visual Markdown Viewer** can open its source in a text editor beside the preview.
 
 ## Shape the page before you write it
 

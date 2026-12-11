@@ -82,3 +82,30 @@ test('a workspace scratch directory keeps the preview and its relative links ins
   assert.equal((await stat(preview)).ino, original.ino);
   assert.deepEqual(await readdir(dirname(preview)), [basename(preview)]);
 });
+
+test('default previews stay in the source Git workspace and out of Git', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'vm-preview-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const workspace = await realpath(root);
+  const git = (...args) => run('git', ['-C', workspace, ...args]);
+  await git('init', '-q');
+  await mkdir(join(workspace, 'docs'));
+  const source = join(workspace, 'docs', 'notes.md');
+  await writeFile(source, '# Notes\n\n[Evidence](evidence.pdf)\n');
+  const generate = async () => (await run(process.execPath, [cli, source])).stdout.trim();
+
+  const fallback = await generate();
+  assert.equal(dirname(dirname(fallback)), workspace);
+  assert.match(basename(dirname(fallback)), /^\.visual-markdown/);
+  await git('check-ignore', '--quiet', '--', fallback);
+  await git('check-ignore', '--quiet', '--', join(dirname(fallback), '.gitignore'));
+
+  await writeFile(join(workspace, '.gitignore'), '/.local/\n');
+  const preview = await generate();
+  assert.equal(dirname(dirname(preview)), join(workspace, '.local'));
+  await git('check-ignore', '--quiet', '--', preview);
+  assert.match(await readFile(preview, 'utf8'), /href="\.\.\/\.\.\/docs\/evidence\.pdf"/);
+  const original = await stat(preview);
+  assert.equal(await generate(), preview);
+  assert.equal((await stat(preview)).ino, original.ino);
+});

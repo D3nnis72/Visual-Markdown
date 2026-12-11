@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, constants, fstatSync, ftruncateSync, openSync, writeFileSync } from 'node:fs';
-import { lstat, mkdir, readdir, realpath, rm } from 'node:fs/promises';
+import { lstat, mkdir, readdir, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,18 +12,68 @@ import { renderPage } from '../src/viewer/page.js';
 const MAX_AGE = 24 * 60 * 60 * 1000;
 const GENERATED = /^vm-[a-z0-9._-]+--[a-f0-9]{16}\.html(?:\.[a-f0-9-]{36}\.tmp)?$/i;
 const run = promisify(execFile);
+const uid = process.getuid?.();
+const cacheName = uid === undefined ? 'visual-markdown' : `visual-markdown-${uid}`;
 
-async function previewDirectory(parent) {
-  const uid = process.getuid?.();
-  const directory = join(await realpath(parent), uid === undefined ? 'visual-markdown' : `visual-markdown-${uid}`);
+async function ensureDirectory(directory) {
   await mkdir(directory, { mode: 0o700 }).catch(error => {
     if (error.code !== 'EEXIST') throw error;
   });
-  const stat = await lstat(directory);
+  return lstat(directory);
+}
+
+async function privateDirectory(directory) {
+  const stat = await ensureDirectory(directory);
   if (!stat.isDirectory() || (uid !== undefined && (stat.uid !== uid || (stat.mode & 0o077)))) {
     throw new Error(`Kein privater Ordner für Vorschauen: ${directory}`);
   }
   return directory;
+}
+
+async function gitRoot(path) {
+  try {
+    const { stdout } = await run('git', ['-C', path, 'rev-parse', '--show-toplevel']);
+    return await realpath(stdout.replace(/\r?\n$/, ''));
+  } catch (error) {
+    if (error.code !== 128 && error.code !== 'ENOENT') throw error;
+    return null;
+  }
+}
+
+async function ignored(root, file) {
+  try {
+    await run('git', ['-C', root, 'check-ignore', '--quiet', '--', file]);
+    return true;
+  } catch (error) {
+    if (error.code !== 1) throw error;
+    return false;
+  }
+}
+
+async function previewDirectory(source, name, parent) {
+  if (parent !== undefined) return privateDirectory(join(await realpath(parent), cacheName));
+  const root = await gitRoot(dirname(source));
+  if (!root) return privateDirectory(join(await realpath(tmpdir()), cacheName));
+
+  const local = join(root, '.local');
+  const preferred = join(local, cacheName);
+  const localStat = await lstat(local).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  if ((!localStat || localStat.isDirectory()) && await ignored(root, join(preferred, name))
+      && (await ensureDirectory(local)).isDirectory()) {
+    return privateDirectory(preferred);
+  }
+
+  const cache = await privateDirectory(join(root, `.${cacheName}`));
+  const target = join(cache, name);
+  if (!(await ignored(root, target))) {
+    await writeFile(join(cache, '.gitignore'), '/.gitignore\n/vm-*.html\n', { flag: 'wx', mode: 0o600 }).catch(error => {
+      if (error.code !== 'EEXIST') throw error;
+    });
+    if (!(await ignored(root, target))) throw new Error(`Git ignoriert den Vorschaupfad nicht: ${target}`);
+  }
+  return cache;
 }
 
 async function cleanOldPreviews(directory, target) {
@@ -69,10 +119,11 @@ async function view() {
   }
   if (values.open && process.platform !== 'darwin') throw new Error('--open ist für macOS verfügbar.');
   const source = await realpath(positionals[0]);
-  const directory = await previewDirectory(values['preview-dir'] ?? tmpdir());
   const name = basename(source).replace(/(?:\.canvas)?\.md$/i, '').replace(/[^\w.-]/g, '-').slice(0, 72) || 'document';
   const key = createHash('sha256').update(source).digest('hex').slice(0, 16);
-  const target = join(directory, `vm-${name}--${key}.html`);
+  const filename = `vm-${name}--${key}.html`;
+  const directory = await previewDirectory(source, filename, values['preview-dir']);
+  const target = join(directory, filename);
   await cleanOldPreviews(directory, target);
 
   const model = await loadCanvas(source, { workspace: values.workspace ? resolve(values.workspace) : dirname(source), linkBase: directory });
