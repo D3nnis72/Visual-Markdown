@@ -1,3 +1,5 @@
 # Hinweise für Agents
 
 Prüfe jede Markdown-Datei, die du schreibst oder änderst, mit `npm run check -- --strict <datei.md>` (vorher einmal `npm ci`, falls node_modules fehlt), und behebe jeden Fund oder sag, warum er bleibt. Was der Check nicht prüfen kann, steht in `skills/visual-markdown/SKILL.md`, für Mermaid in `skills/mermaid-theme/SKILL.md`. Neue Regeln werden möglichst Prüfungen im Check, nicht neuer Text ([eval/skill-ablation](eval/skill-ablation/README.md)).
+
+Ein Baustein in `style.less` hat genau eine Flächenebene: Entweder ist er eine Karte (etwa `chart` oder `scale`), oder er besteht aus mehreren Karten ohne äußere Karte drumherum (etwa die Optionen in `compare` oder die Rahmen in `gallery`). Einträge innerhalb einer Karte bleiben flach und sind nur durch feine Linien getrennt, wie die KPI-Kacheln. Dennis hat Karten in Karten mehrfach als unruhig markiert. Hervorhebungen laufen über dezente Marker wie ein Badge, nicht über farbige Rahmen, deshalb bekommt die empfohlene Option in `compare` nur ein Badge.
