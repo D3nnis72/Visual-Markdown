@@ -88,7 +88,7 @@ A finished ticket does not meet `done-when`: a pending local retest keeps the st
 
 ## Editing an existing page
 
-1. `grep -n '^##' file.md` lists the sections. Write into the one that owns the topic.
+1. Write into the section that owns the topic.
 2. The page's main question stays at the top. A sub-question the user raises gets its own section or card under it; only the user changes the main question.
 3. Move steps through their states instead of rewriting them: `[ ]` → `[~]` → `[x]`, `[!]` with `waiting-for` and `since` while blocked.
 4. Mark a step done only when its `done-when` is reported as met. If the news is vaguer, keep the workflow and write what was reported into `status`.
