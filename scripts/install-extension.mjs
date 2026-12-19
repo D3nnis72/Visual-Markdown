@@ -2,7 +2,7 @@
 // VS Code only loads extensions it has registered, so a tiny package registers the id once.
 // Its folder is then replaced by a link to the repo: after `npm run build` a reload is enough.
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,10 @@ if (!code) {
 }
 
 // The viewer needs its dependencies and the bundled app.
-if (!existsSync(path.join(repo, 'node_modules'))) run('npm', ['ci'], { cwd: repo });
+// `npm ci` also when package-lock.json changed after the last install (a pull added a dependency).
+const installed = path.join(repo, 'node_modules', '.package-lock.json');
+const stale = !existsSync(installed) || statSync(path.join(repo, 'package-lock.json')).mtimeMs > statSync(installed).mtimeMs;
+if (stale) run('npm', ['ci'], { cwd: repo });
 run('npm', ['run', 'build', '--silent'], { cwd: repo });
 
 const linked = () => readdirSync(extensions).filter(name => name.toLowerCase().startsWith(id + '-'));
