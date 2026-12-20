@@ -95,6 +95,13 @@ test('the node of a flow block is checked like a Mermaid diagram, its notes are 
   assert.deepEqual(check(md).filter(f => /Klasse|Raute|Farben/.test(f)), []);
 });
 
+test('a flow block with a says line still checks its nodes', () => {
+  const md = front() + '\n```flow\nsays: Ein Satz über das Diagramm\nflowchart LR\n  A["Eine sehr lange Beschriftung ohne Umbruch, die über vierzig Zeichen geht"]:::human --> B["Ok"]\n---\nA: Text\n```\n';
+  const findings = check(md);
+  assert.ok(findings.some(f => /^\d+ warning Beschriftung von `A` ist länger als 40 Zeichen/.test(f)), findings.join('\n'));
+  assert.ok(findings.some(f => /^\d+ warning Knoten `B` hat keine Klasse/.test(f)), findings.join('\n'));
+});
+
 test('created after as-of is a warning', () => {
   assert.ok(check('---\nvisual:\n  created: 2026-11-09\n  as-of: 2026-10-30\n---\n# T\n').some(f => /^3 warning `created: 2026-11-09` liegt nach `as-of: 2026-10-30`/.test(f)));
 });

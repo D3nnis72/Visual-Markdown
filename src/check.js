@@ -106,8 +106,10 @@ export function checkMarkdown(markdown, { path = '', today = new Date() } = {}) 
       if (kind === 'mermaid') checkMermaid(lines.slice(i + 1, end), i + 2, add);
       if (kind === 'flow') {
         const body = lines.slice(i + 1, end);
-        const split = body.findIndex(text => text.trim() === '---');
-        checkMermaid(split < 0 ? body : body.slice(0, split), i + 2, add);
+        // Fields such as `says:` stand above the diagram, so its rules start at the `flowchart` line.
+        const header = Math.max(0, body.findIndex(text => /^\s*(flowchart|graph)\b/.test(text)));
+        const split = body.findIndex((text, index) => index > header && text.trim() === '---');
+        checkMermaid(body.slice(header, split < 0 ? body.length : split), i + 2 + header, add);
       }
       if (kind === 'glossary') {
         const terms = lines.slice(i + 1, end).filter(text => /^\S[^:]*:\s*\S/.test(text)).length;

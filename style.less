@@ -491,10 +491,11 @@ body.preview-container { background: var(--vm-page); }
   /* Layer-Titel: mehr Luft nach oben */
   .cluster-label foreignObject > div { transform: translateY(7px); }
 
-  /* Gleiche Schrift wie bei der Messung, nichts abschneiden */
+  /* Gleiche Schrift wie bei der Messung, nichts abschneiden. Umbrechen entscheidet Mermaid: Kurze Labels bekommen
+     nowrap, lange über 200 px break-spaces mit fester Breite. Ein eigenes nowrap ließe lange Labels aus der Form laufen. */
   foreignObject { overflow: visible; }
   .nodeLabel, .nodeLabel p, .edgeLabel, .edgeLabel p, .cluster-label span {
-    white-space: nowrap !important;
+    white-space: inherit !important;
     font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   }
 
