@@ -1,6 +1,6 @@
 import { escapeHtml, inline } from '../html.js';
 import { t } from '../labels.js';
-import { CHART_TYPES, CHART_FIELDS, CHART_REQUIRED, CHART_VALUES, CHART_NEEDS, TOTAL_LABEL } from './schema.js';
+import { CHART_TYPES, CHART_FIELDS, CHART_REQUIRED, CHART_VALUES, CHART_NEEDS, TOTAL_LABEL, WATERFALL_TOTAL_LABEL } from './schema.js';
 import { tableAbove, parseNumber } from './table.js';
 import { chartSpec, chartLegend } from './specs.js';
 import { renderFoot } from '../blocks/common.js';
@@ -63,7 +63,7 @@ export function chartData(fields, table, firstLine, lang) {
   const rows = [];
   for (const row of table.rows) {
     const xValue = row.values[x] ?? '';
-    const total = TOTAL_LABEL.test(xValue);
+    const total = (fields.type === 'waterfall' ? WATERFALL_TOTAL_LABEL : TOTAL_LABEL).test(xValue);
     if (total && fields.type !== 'waterfall' && fields.type !== 'kpi') continue;
     for (const index of ys) {
       const series = color >= 0 ? row.values[color] ?? '' : yNames.length > 1 ? table.header[index] : null;

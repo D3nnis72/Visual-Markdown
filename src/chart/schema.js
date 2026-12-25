@@ -7,6 +7,8 @@ export const CHART_VALUES = { percent: ['yes', 'no'], grouped: ['yes', 'no'], or
 export const CHART_NEEDS = { progress: ['target'] };
 // Rows with these labels are sums. Charts skip them, a waterfall draws them as running totals.
 export const TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)$/i;
+// A bridge often has several running totals with a name of their own, such as "Total in scope".
+export const WATERFALL_TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)(\s|$)/i;
 // A share bar shows at most this many parts and folds the rest into one.
 export const SHARE_MAX_PARTS = 6;
 // Categorical slots, sand first. Validated with the dataviz palette script on white (light) and #141413 (dark):

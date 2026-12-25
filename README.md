@@ -302,7 +302,7 @@ Den Typ wählt man danach, was der Leser mit den Zahlen tun soll:
 | `histogram` | Verteilung, schon ausgezählt | Klassen und Anzahl |
 | `share` | Ein Ganzes in höchstens sechs Teile, mehr fasst „Sonstige“ zusammen | Teil und Betrag |
 | `heatmap` | Matrix, etwa Typ mal Bereich, jede Zelle mit Wert | Zeilen in `x`, Spalten in `y` |
-| `waterfall` | Brücke vom Startwert über Zu- und Abgänge zum Ergebnis | Erste Zeile Start, danach Änderungen, Zeile „Gesamt“ für den Zwischenstand |
+| `waterfall` | Brücke vom Startwert über Zu- und Abgänge zum Ergebnis | Erste Zeile Start, danach Änderungen, Zeilen mit „Gesamt“ oder „Total“ am Anfang für Zwischenstände, etwa „Total in scope“ |
 | `pareto` | Wenige große Teile tragen das meiste, mit kumuliertem Anteil und 80-%-Linie | Teil und Betrag, Reihenfolge egal |
 | `scatter` | Zusammenhang zweier Zahlen, höchstens drei Farben | Zwei Zahlenspalten, optional `label` und `color` |
 | `progress` | Stand gegen Ziel | Name, erledigt, Ziel |

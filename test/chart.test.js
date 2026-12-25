@@ -83,6 +83,14 @@ test('draws a waterfall with running totals on total rows', () => {
   const bridge = '| Schritt | Betrag |\n| --- | ---: |\n| Gelieferte Daten | 1.000 |\n| Ohne Betrag | -150 |\n| Dubletten | -50 |\n| Nachlieferung | 30 |\n| Gesamt | |\n';
   const values = spec(bridge + chart('type: waterfall\nx: Schritt\ny: Betrag\nsays: s\nbasis: b')).data.values;
   assert.deepEqual(values.map(v => [v.start, v.end, v.label]), [[0, 1000, '1.000'], [1000, 850, '−150'], [850, 800, '−50'], [800, 830, '+30'], [0, 830, '830']]);
+  const named = '| Step | USD |\n| --- | ---: |\n| All | 100 |\n| Out | -40 |\n| Total in scope | 60 |\n| Vague | -10 |\n| Total ready | 50 |\n';
+  assert.deepEqual(spec(named + chart('type: waterfall\nx: Step\ny: USD\nsays: s\nbasis: b')).data.values.map(v => [v.start, v.end]), [[0, 100], [100, 60], [0, 60], [60, 50], [0, 50]]);
+});
+test('stacks series in table order, like the legend', () => {
+  const stages = '| Stage | Usable | Cut off |\n| --- | --- | --- |\n| A | 1 | 2 |\n';
+  const stacked = spec(stages + chart('type: bar\nx: Stage\ny: Usable, Cut off\nsays: s\nbasis: b'));
+  assert.equal(stacked.encoding.order.field, 'stack');
+  assert.deepEqual(stacked.data.values.map(v => [v.series, v.stack]), [['Usable', 0], ['Cut off', 1]]);
 });
 test('groups bars, shades a heatmap and sorts a pareto with its running share', () => {
   const grouped = spec(areas + chart('type: bar\nx: Bereich\ny: Typ A, Typ B\ngrouped: yes\nsays: s\nbasis: b'));

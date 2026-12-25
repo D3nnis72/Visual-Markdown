@@ -68,7 +68,10 @@ const colorBy = (data, rows) => ({ field: 'series', type: 'nominal', title: data
 
 function barSpec(fields, data, lang) {
   const series = data.rows.some(row => row.series !== null);
-  const values = data.rows.map(row => ({ x: row.x, y: row.y, ...(series ? { series: row.series } : {}) }));
+  const names = seriesOrder(data.rows);
+  const stacked = series && fields.grouped !== 'yes';
+  // Vega-Lite stacks series alphabetically, so the position in the table is passed along to match the legend.
+  const values = data.rows.map(row => ({ x: row.x, y: row.y, ...(series ? { series: row.series } : {}), ...(stacked ? { stack: names.indexOf(row.series) } : {}) }));
   const percent = fields.percent === 'yes';
   const grouped = series && fields.grouped === 'yes';
   const order = unique(values.map(row => row.x));
@@ -88,7 +91,7 @@ function barSpec(fields, data, lang) {
   const offset = grouped ? { [horizontal ? 'yOffset' : 'xOffset']: { field: 'series', sort: seriesOrder(data.rows), scale: { paddingInner: 0.08 } } } : {};
   const encoding = {
     [horizontal ? 'y' : 'x']: category, [horizontal ? 'x' : 'y']: measure,
-    ...(series ? { color: colorBy(data, data.rows) } : {}), ...offset,
+    ...(series ? { color: colorBy(data, data.rows) } : {}), ...(stacked ? { order: { field: 'stack', type: 'quantitative' } } : {}), ...offset,
   };
   const size = horizontal
     ? { width: WIDTH, height: { step: grouped ? 18 * seriesOrder(data.rows).length + 10 : 28 } }

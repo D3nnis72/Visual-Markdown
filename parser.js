@@ -749,6 +749,7 @@ var __visualMarkdown = (() => {
   var CHART_VALUES = { percent: ["yes", "no"], grouped: ["yes", "no"], orientation: ["vertical", "horizontal"] };
   var CHART_NEEDS = { progress: ["target"] };
   var TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)$/i;
+  var WATERFALL_TOTAL_LABEL = /^(gesamt|summe|insgesamt|total|sum)(\s|$)/i;
   var SHARE_MAX_PARTS = 6;
   var PALETTE = ["#a8782a", "#3d72ad", "#3b8f60", "#d0643a", "#8a5bb5", "#b5443d", "#7d8a24", "#c9618a"];
   var RAMP = ["#f1e6d2", "#7a5520"];
@@ -883,7 +884,9 @@ var __visualMarkdown = (() => {
   var colorBy = (data, rows) => ({ field: "series", type: "nominal", title: data.seriesTitle, sort: seriesOrder(rows) });
   function barSpec(fields, data, lang) {
     const series = data.rows.some((row) => row.series !== null);
-    const values = data.rows.map((row) => ({ x: row.x, y: row.y, ...series ? { series: row.series } : {} }));
+    const names = seriesOrder(data.rows);
+    const stacked = series && fields.grouped !== "yes";
+    const values = data.rows.map((row) => ({ x: row.x, y: row.y, ...series ? { series: row.series } : {}, ...stacked ? { stack: names.indexOf(row.series) } : {} }));
     const percent = fields.percent === "yes";
     const grouped = series && fields.grouped === "yes";
     const order = unique(values.map((row) => row.x));
@@ -909,6 +912,7 @@ var __visualMarkdown = (() => {
       [horizontal ? "y" : "x"]: category,
       [horizontal ? "x" : "y"]: measure,
       ...series ? { color: colorBy(data, data.rows) } : {},
+      ...stacked ? { order: { field: "stack", type: "quantitative" } } : {},
       ...offset
     };
     const size = horizontal ? { width: WIDTH, height: { step: grouped ? 18 * seriesOrder(data.rows).length + 10 : 28 } } : { width: WIDTH, height: 260 };
@@ -1225,7 +1229,7 @@ var __visualMarkdown = (() => {
     const rows = [];
     for (const row of table2.rows) {
       const xValue = row.values[x] ?? "";
-      const total = TOTAL_LABEL.test(xValue);
+      const total = (fields.type === "waterfall" ? WATERFALL_TOTAL_LABEL : TOTAL_LABEL).test(xValue);
       if (total && fields.type !== "waterfall" && fields.type !== "kpi") continue;
       for (const index of ys) {
         const series = color >= 0 ? row.values[color] ?? "" : yNames.length > 1 ? table2.header[index] : null;
